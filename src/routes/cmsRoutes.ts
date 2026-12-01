@@ -46,6 +46,14 @@ import {
   deleteKeyFigureItem,
 } from '../controllers/cmsKeyFiguresController';
 import {
+  getCertificates,
+  getCertificateById,
+  updateCertificates,
+  addCertificateItem,
+  updateCertificateItem,
+  deleteCertificateItem,
+} from '../controllers/cmsCertificatesController';
+import {
   getCmsBrands,
   updateCmsBrands,
   addBrandItem,
@@ -124,6 +132,15 @@ router.put('/key-figures', updateCmsKeyFigures);
 router.post('/key-figures', updateCmsKeyFigures);
 router.post('/key-figures/item', addKeyFigureItem);
 router.delete('/key-figures/item/:id', deleteKeyFigureItem);
+
+// Certificates Routes
+router.get('/certificates', getCertificates);
+router.put('/certificates', updateCertificates);
+router.post('/certificates', updateCertificates);
+router.get('/certificates/item/:id', getCertificateById);
+router.post('/certificates/item', addCertificateItem);
+router.put('/certificates/item/:id', updateCertificateItem);
+router.delete('/certificates/item/:id', deleteCertificateItem);
 
 // CMS Home Routes
 router.get('/home', getCmsHome);

@@ -24,6 +24,14 @@ import {
   deleteKeyFigureItem,
 } from './controllers/cmsKeyFiguresController';
 import {
+  getCertificates,
+  getCertificateById,
+  updateCertificates,
+  addCertificateItem,
+  updateCertificateItem,
+  deleteCertificateItem,
+} from './controllers/cmsCertificatesController';
+import {
   getOurCompanies,
   updateOurCompanies,
   addOurCompanyItem,
@@ -78,6 +86,7 @@ app.get('/', (_req: Request, res: Response) => {
     brandsEndpoint: '/api/cms/brands (or /api/brands)',
     ourCompaniesEndpoint: '/api/cms/our-companies (or /api/our-companies)',
     keyFiguresEndpoint: '/api/cms/key-figures (or /api/key-figures)',
+    certificatesEndpoint: '/api/certificates (or /api/cms/certificates, /certificates)',
     ctaBannerEndpoint: '/api/cms/cta-banner (or /api/banner)',
     servicesEndpoint: '/services (or /api/services, /api/cms/services/pages)',
     serviceBySlugEndpoint: '/services/:slug (or /api/services/:slug)',
@@ -131,6 +140,20 @@ app.put(['/api/key-figures', '/key-figures'], updateCmsKeyFigures);
 app.post(['/api/key-figures', '/key-figures'], updateCmsKeyFigures);
 app.post(['/api/key-figures/item', '/key-figures/item'], addKeyFigureItem);
 app.delete(['/api/key-figures/item/:id', '/key-figures/item/:id'], deleteKeyFigureItem);
+
+// Direct Certificates routes (/api/certificates and /certificates)
+app.get(['/api/certificates', '/certificates'], getCertificates);
+app.put(['/api/certificates', '/certificates'], updateCertificates);
+app.post(['/api/certificates', '/certificates'], (req: Request, res: Response, next) => {
+  if (req.body && Array.isArray(req.body.certificates)) {
+    return updateCertificates(req, res, next);
+  }
+  return addCertificateItem(req, res, next);
+});
+app.post(['/api/certificates/item', '/certificates/item'], addCertificateItem);
+app.get(['/api/certificates/:id', '/certificates/:id', '/api/certificates/item/:id'], getCertificateById);
+app.put(['/api/certificates/:id', '/certificates/:id', '/api/certificates/item/:id'], updateCertificateItem);
+app.delete(['/api/certificates/:id', '/certificates/:id', '/api/certificates/item/:id'], deleteCertificateItem);
 
 // Direct Service Pages & Section routes (GET, PUT, POST /services and /api/services)
 app.get(['/services', '/api/services'], getAllServices);
