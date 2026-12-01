@@ -40,6 +40,12 @@ import {
   updateCmsCtaBanner,
 } from '../controllers/cmsCtaBannerController';
 import {
+  getCmsKeyFigures,
+  updateCmsKeyFigures,
+  addKeyFigureItem,
+  deleteKeyFigureItem,
+} from '../controllers/cmsKeyFiguresController';
+import {
   getCmsBrands,
   updateCmsBrands,
   addBrandItem,
@@ -111,6 +117,13 @@ router.post('/cta-banner', updateCmsCtaBanner);
 router.get('/cta', getCmsCtaBanner);
 router.put('/cta', updateCmsCtaBanner);
 router.post('/cta', updateCmsCtaBanner);
+
+// Key Figures Routes
+router.get('/key-figures', getCmsKeyFigures);
+router.put('/key-figures', updateCmsKeyFigures);
+router.post('/key-figures', updateCmsKeyFigures);
+router.post('/key-figures/item', addKeyFigureItem);
+router.delete('/key-figures/item/:id', deleteKeyFigureItem);
 
 // CMS Home Routes
 router.get('/home', getCmsHome);

@@ -1,4 +1,5 @@
 import mongoose, { Document, Schema } from 'mongoose';
+import { IKeyFigureItem, KeyFigureItemSchema } from './CmsKeyFigures';
 
 export interface IBilingualText {
   en: string;
@@ -65,6 +66,15 @@ export interface IPurposeSection {
   tags: IPurposeTag[];
 }
 
+// Key Figures Section (above Banner / Section 4)
+export interface IKeyFiguresSection {
+  tagline: IBilingualText;
+  title: IBilingualText;
+  description?: IBilingualText;
+  figures: IKeyFigureItem[];
+  isActive?: boolean;
+}
+
 // Section 6: Banner
 export interface IBannerSection {
   tagline: IBilingualText;
@@ -81,6 +91,7 @@ export interface ICmsHome extends Document {
   aboutSectorsSection: IAboutSectorsSection;
   companiesSection: ICompaniesSection;
   purposeSection: IPurposeSection;
+  keyFiguresSection: IKeyFiguresSection;
   bannerSection: IBannerSection;
   updatedAt: Date;
   createdAt: Date;
@@ -147,6 +158,13 @@ const CmsHomeSchema = new Schema<ICmsHome>(
           description: { type: BilingualSchema, default: () => ({ en: '', ar: '' }) },
         },
       ],
+    },
+    keyFiguresSection: {
+      tagline: { type: BilingualSchema, default: () => ({ en: 'KEY FIGURES', ar: 'أرقام رئيسية' }) },
+      title: { type: BilingualSchema, default: () => ({ en: 'Key Figures', ar: 'الأرقام الرئيسية' }) },
+      description: { type: BilingualSchema, default: () => ({ en: 'Measurable milestones across healthcare, infrastructure, and global supply partnerships.', ar: 'إنجازات ملموسة عبر قطاعات الرعاية الصحية والبنية التحتية وشراكات التوريد العالمية.' }) },
+      figures: { type: [KeyFigureItemSchema], default: [] },
+      isActive: { type: Boolean, default: true },
     },
     bannerSection: {
       tagline: { type: BilingualSchema, default: () => ({ en: "LET'S WORK TOGETHER", ar: 'لنعمل معاً' }) },

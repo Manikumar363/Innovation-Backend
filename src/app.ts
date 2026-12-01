@@ -18,6 +18,12 @@ import {
   updateCmsCtaBanner,
 } from './controllers/cmsCtaBannerController';
 import {
+  getCmsKeyFigures,
+  updateCmsKeyFigures,
+  addKeyFigureItem,
+  deleteKeyFigureItem,
+} from './controllers/cmsKeyFiguresController';
+import {
   getOurCompanies,
   updateOurCompanies,
   addOurCompanyItem,
@@ -71,6 +77,7 @@ app.get('/', (_req: Request, res: Response) => {
     founderEndpoint: '/api/cms/founder (or /api/founder, /founder)',
     brandsEndpoint: '/api/cms/brands (or /api/brands)',
     ourCompaniesEndpoint: '/api/cms/our-companies (or /api/our-companies)',
+    keyFiguresEndpoint: '/api/cms/key-figures (or /api/key-figures)',
     ctaBannerEndpoint: '/api/cms/cta-banner (or /api/banner)',
     servicesEndpoint: '/services (or /api/services, /api/cms/services/pages)',
     serviceBySlugEndpoint: '/services/:slug (or /api/services/:slug)',
@@ -117,6 +124,13 @@ app.delete(['/api/our-companies/item/:id', '/api/companies-divisions/item/:id'],
 app.get(['/api/cta-banner', '/api/banner', '/api/cta'], getCmsCtaBanner);
 app.put(['/api/cta-banner', '/api/banner', '/api/cta'], updateCmsCtaBanner);
 app.post(['/api/cta-banner', '/api/banner', '/api/cta'], updateCmsCtaBanner);
+
+// Direct Key Figures routes (/api/key-figures)
+app.get(['/api/key-figures', '/key-figures'], getCmsKeyFigures);
+app.put(['/api/key-figures', '/key-figures'], updateCmsKeyFigures);
+app.post(['/api/key-figures', '/key-figures'], updateCmsKeyFigures);
+app.post(['/api/key-figures/item', '/key-figures/item'], addKeyFigureItem);
+app.delete(['/api/key-figures/item/:id', '/key-figures/item/:id'], deleteKeyFigureItem);
 
 // Direct Service Pages & Section routes (GET, PUT, POST /services and /api/services)
 app.get(['/services', '/api/services'], getAllServices);

@@ -1,6 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
 import { CmsHome } from '../models/CmsHome';
 import { CmsCtaBanner } from '../models/CmsCtaBanner';
+import { CmsKeyFigures } from '../models/CmsKeyFigures';
+import { defaultKeyFiguresData, normalizeKeyFiguresPayload } from './cmsKeyFiguresController';
 
 export const defaultCmsHomeData = {
   hero: {
@@ -172,6 +174,8 @@ export const defaultCmsHomeData = {
       },
     ],
   },
+  // Key Figures Section
+  keyFiguresSection: defaultKeyFiguresData,
   // Section 6: Banner
   bannerSection: {
     tagline: {
@@ -221,6 +225,20 @@ export const getCmsHome = async (_req: Request, res: Response, next: NextFunctio
       };
     }
 
+    // Overlay with centralized Key Figures if exists (or seed default for legacy docs)
+    const keyFigures = await CmsKeyFigures.findOne().lean();
+    if (keyFigures) {
+      (cmsData as any).keyFiguresSection = {
+        tagline: keyFigures.tagline,
+        title: keyFigures.title,
+        description: keyFigures.description,
+        figures: keyFigures.figures,
+        isActive: keyFigures.isActive !== false,
+      };
+    } else if (!(cmsData as any).keyFiguresSection?.figures?.length) {
+      (cmsData as any).keyFiguresSection = defaultKeyFiguresData;
+    }
+
     res.status(200).json({
       success: true,
       data: cmsData,
@@ -232,7 +250,11 @@ export const getCmsHome = async (_req: Request, res: Response, next: NextFunctio
 
 export const updateCmsHome = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const payload = req.body;
+    const payload = { ...req.body };
+
+    if (payload.keyFiguresSection) {
+      payload.keyFiguresSection = normalizeKeyFiguresPayload(payload.keyFiguresSection);
+    }
 
     const updated = await CmsHome.findOneAndUpdate(
       {},
@@ -245,6 +267,15 @@ export const updateCmsHome = async (req: Request, res: Response, next: NextFunct
       await CmsCtaBanner.findOneAndUpdate(
         {},
         { $set: payload.bannerSection },
+        { upsert: true, runValidators: true }
+      ).catch(() => {});
+    }
+
+    // If keyFiguresSection was updated, synchronize it to centralized CmsKeyFigures
+    if (payload.keyFiguresSection) {
+      await CmsKeyFigures.findOneAndUpdate(
+        {},
+        { $set: payload.keyFiguresSection },
         { upsert: true, runValidators: true }
       ).catch(() => {});
     }
