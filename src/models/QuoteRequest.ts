@@ -7,11 +7,19 @@ export interface IQuoteRequest extends Document {
   productName: string;
   productId?: string;
   fullName: string;
+  institution: string;
   companyName: string;
+  jobTitle?: string;
   businessEmail: string;
+  email?: string;
   phoneNumber: string;
+  phone?: string;
+  city?: string;
   quantity: number;
+  message?: string;
   additionalRequirements?: string;
+  licenceNumber?: string;
+  isPharmaceutical?: boolean;
   status: QuoteStatus;
   adminNotes?: string;
   source?: string;
@@ -43,10 +51,20 @@ const QuoteRequestSchema = new Schema(
       required: [true, 'Full name is required'],
       trim: true,
     },
+    institution: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     companyName: {
       type: String,
-      required: [true, 'Company name is required'],
+      required: [true, 'Institution / company name is required'],
       trim: true,
+    },
+    jobTitle: {
+      type: String,
+      trim: true,
+      default: '',
     },
     businessEmail: {
       type: String,
@@ -55,10 +73,26 @@ const QuoteRequestSchema = new Schema(
       lowercase: true,
       match: [/^\S+@\S+\.\S+$/, 'Please provide a valid email address'],
     },
+    email: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      default: '',
+    },
     phoneNumber: {
       type: String,
       required: [true, 'Phone number is required'],
       trim: true,
+    },
+    phone: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    city: {
+      type: String,
+      trim: true,
+      default: '',
     },
     quantity: {
       type: Number,
@@ -66,10 +100,24 @@ const QuoteRequestSchema = new Schema(
       min: [1, 'Quantity must be at least 1'],
       default: 1,
     },
+    message: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     additionalRequirements: {
       type: String,
       trim: true,
       default: '',
+    },
+    licenceNumber: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    isPharmaceutical: {
+      type: Boolean,
+      default: false,
     },
     status: {
       type: String,

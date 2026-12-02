@@ -28,6 +28,18 @@ export interface IShopProduct {
   productDescription: IBilingualText;
   specifications: IShopProductSpecification[];
   badges: IShopProductBadge[];
+  categories?: string[];
+  category?: string;
+  countryOfOrigin?: string;
+  certifications?: string[];
+  productType?: string;
+  priceUsd?: string;
+  verificationRequired?: boolean;
+  mohRegistrationNo?: string;
+  genericName?: string;
+  dosageFormStrength?: string;
+  warranty?: string;
+  division?: string;
   buttonText: IBilingualText;
   buttonUrl: string;
 }
@@ -82,6 +94,18 @@ const ShopProductSchema = new Schema(
     productDescription: { type: BilingualSchema, default: () => ({ en: '', ar: '' }) },
     specifications: { type: [ShopProductSpecificationSchema], default: [] },
     badges: { type: [ShopProductBadgeSchema], default: [] },
+    categories: { type: [String], default: [] },
+    category: { type: String, default: '' },
+    countryOfOrigin: { type: String, default: '' },
+    certifications: { type: [String], default: [] },
+    productType: { type: String, default: 'Quote Only' },
+    priceUsd: { type: String, default: '' },
+    verificationRequired: { type: Boolean, default: false },
+    mohRegistrationNo: { type: String, default: '' },
+    genericName: { type: String, default: '' },
+    dosageFormStrength: { type: String, default: '' },
+    warranty: { type: String, default: '' },
+    division: { type: String, default: '' },
     buttonText: {
       type: BilingualSchema,
       default: () => ({ en: 'Request a Quote', ar: 'طلب عرض أسعار' }),

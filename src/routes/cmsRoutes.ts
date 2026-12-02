@@ -15,6 +15,11 @@ import {
 import {
   getCmsShop,
   updateCmsShop,
+  filterCmsShop,
+  getShopDivisions,
+  createShopProduct,
+  updateShopProductById,
+  deleteShopProductById,
   getShopProductBySlug,
   downloadShopProductsTemplate,
   bulkImportShopProducts,
@@ -179,9 +184,15 @@ const excelUpload = multer({
 router.get('/shop', getCmsShop);
 router.put('/shop', updateCmsShop);
 router.post('/shop', updateCmsShop);
+router.get('/shop/filter', filterCmsShop);
+router.post('/shop/filter', filterCmsShop);
+router.get('/shop/divisions', getShopDivisions);
 router.get('/shop/excel-template', downloadShopProductsTemplate);
 router.post('/shop/bulk-import', excelUpload.single('file'), bulkImportShopProducts);
+router.post(['/shop/products', '/shop/product'], createShopProduct);
 router.get(['/shop/products/:idOrSlug', '/shop/product/:idOrSlug'], getShopProductBySlug);
+router.put(['/shop/products/:idOrSlug', '/shop/product/:idOrSlug'], updateShopProductById);
+router.delete(['/shop/products/:idOrSlug', '/shop/product/:idOrSlug'], deleteShopProductById);
 
 // CMS Investment Routes
 router.get('/investment', getCmsInvestment);

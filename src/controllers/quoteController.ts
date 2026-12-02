@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import QuoteRequest, { QuoteStatus } from '../models/QuoteRequest';
+import CmsShop from '../models/CmsShop';
 
 /**
  * @desc    Submit a new quote request (Public endpoint for end-users)
@@ -12,44 +13,97 @@ export const createQuoteRequest = async (req: Request, res: Response): Promise<v
       productName,
       productId,
       fullName,
+      institution,
       companyName,
+      companyOrInstitution,
+      jobTitle,
       businessEmail,
+      email,
       phoneNumber,
+      phone,
+      city,
       quantity,
+      message,
       additionalRequirements,
+      licenceNumber,
+      licenseNumber,
+      isPharmaceutical,
       source,
     } = req.body;
 
+    const resolvedInstitution = String(
+      institution || companyName || companyOrInstitution || ''
+    ).trim();
+    const resolvedEmail = String(businessEmail || email || '').trim().toLowerCase();
+    const resolvedPhone = String(phoneNumber || phone || '').trim();
+    const resolvedMessage = String(message ?? additionalRequirements ?? '').trim();
+    const resolvedLicence = String(licenceNumber ?? licenseNumber ?? '').trim();
+    const resolvedJobTitle = String(jobTitle || '').trim();
+    const resolvedCity = String(city || '').trim();
+
     // Validation
-    if (!fullName || !fullName.trim()) {
+    if (!fullName || !String(fullName).trim()) {
       res.status(400).json({ success: false, message: 'Full name is required.' });
       return;
     }
 
-    if (!companyName || !companyName.trim()) {
-      res.status(400).json({ success: false, message: 'Company name is required.' });
+    if (!resolvedInstitution) {
+      res.status(400).json({ success: false, message: 'Institution / company name is required.' });
       return;
     }
 
-    if (!businessEmail || !businessEmail.trim()) {
-      res.status(400).json({ success: false, message: 'Business email is required.' });
+    if (!resolvedEmail) {
+      res.status(400).json({ success: false, message: 'Email is required.' });
       return;
     }
 
     const emailRegex = /^\S+@\S+\.\S+$/;
-    if (!emailRegex.test(businessEmail.trim())) {
+    if (!emailRegex.test(resolvedEmail)) {
       res.status(400).json({ success: false, message: 'Please provide a valid email address.' });
       return;
     }
 
-    if (!phoneNumber || !phoneNumber.trim()) {
+    if (!resolvedPhone) {
       res.status(400).json({ success: false, message: 'Phone number is required.' });
       return;
     }
 
-    const parsedQty = Number(quantity);
+    const parsedQty = Number(quantity ?? 1);
     if (isNaN(parsedQty) || parsedQty < 1) {
       res.status(400).json({ success: false, message: 'Required quantity must be at least 1.' });
+      return;
+    }
+
+    // Check whether pharmaceutical licence is required
+    let requiresPharmaLicence = Boolean(isPharmaceutical);
+    if (!requiresPharmaLicence && (productId || productName)) {
+      const shopDoc = await CmsShop.findOne().lean().catch(() => null);
+      const products = shopDoc?.headerSection?.products || [];
+      const matched = products.find(
+        (p) =>
+          (productId &&
+            (String(p.id || '').toLowerCase() === String(productId).trim().toLowerCase() ||
+              String(p.slug || '').toLowerCase() === String(productId).trim().toLowerCase())) ||
+          (productName &&
+            String(p.name?.en || '').trim().toLowerCase() ===
+              String(productName).trim().toLowerCase())
+      );
+      if (
+        matched &&
+        (Boolean(matched.mohRegistrationNo?.trim()) ||
+          Boolean(matched.genericName?.trim()) ||
+          Boolean(matched.dosageFormStrength?.trim()) ||
+          (matched.categories || []).some((c) => /pharma/i.test(c)))
+      ) {
+        requiresPharmaLicence = true;
+      }
+    }
+
+    if (requiresPharmaLicence && !resolvedLicence) {
+      res.status(400).json({
+        success: false,
+        message: 'Licence number is required for pharmaceutical products.',
+      });
       return;
     }
 
@@ -59,12 +113,20 @@ export const createQuoteRequest = async (req: Request, res: Response): Promise<v
       userId: userId || undefined,
       productName: productName?.trim() || 'General Inquiry',
       productId: productId?.trim() || '',
-      fullName: fullName.trim(),
-      companyName: companyName.trim(),
-      businessEmail: businessEmail.trim().toLowerCase(),
-      phoneNumber: phoneNumber.trim(),
+      fullName: String(fullName).trim(),
+      institution: resolvedInstitution,
+      companyName: resolvedInstitution,
+      jobTitle: resolvedJobTitle,
+      businessEmail: resolvedEmail,
+      email: resolvedEmail,
+      phoneNumber: resolvedPhone,
+      phone: resolvedPhone,
+      city: resolvedCity,
       quantity: parsedQty,
-      additionalRequirements: additionalRequirements?.trim() || '',
+      message: resolvedMessage,
+      additionalRequirements: resolvedMessage,
+      licenceNumber: resolvedLicence,
+      isPharmaceutical: requiresPharmaLicence,
       status: 'pending',
       source: source?.trim() || 'website',
     });
@@ -105,9 +167,15 @@ export const getAllQuoteRequests = async (req: Request, res: Response): Promise<
       const searchRegex = new RegExp(search.trim(), 'i');
       filter.$or = [
         { fullName: searchRegex },
+        { institution: searchRegex },
         { companyName: searchRegex },
+        { jobTitle: searchRegex },
         { businessEmail: searchRegex },
+        { email: searchRegex },
         { phoneNumber: searchRegex },
+        { phone: searchRegex },
+        { city: searchRegex },
+        { licenceNumber: searchRegex },
         { productName: searchRegex },
       ];
     }

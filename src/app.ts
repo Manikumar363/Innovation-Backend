@@ -62,6 +62,16 @@ import {
   updateCmsProjects,
 } from './controllers/cmsProjectsController';
 import {
+  getCmsShop,
+  updateCmsShop,
+  filterCmsShop,
+  getShopDivisions,
+  createShopProduct,
+  updateShopProductById,
+  deleteShopProductById,
+  getShopProductBySlug,
+} from './controllers/cmsShopController';
+import {
   updateContactLocations,
 } from './controllers/cmsContactController';
 import { notFoundHandler, errorHandler } from './middleware/errorHandler';
@@ -183,6 +193,18 @@ app.post(['/api/partners', '/partners'], updateCmsPartners);
 app.get(['/api/projects', '/projects'], getCmsProjects);
 app.put(['/api/projects', '/projects'], updateCmsProjects);
 app.post(['/api/projects', '/projects'], updateCmsProjects);
+
+// Direct Shop routes (/api/shop and /shop)
+app.get(['/api/shop', '/shop'], getCmsShop);
+app.put(['/api/shop', '/shop'], updateCmsShop);
+app.post(['/api/shop', '/shop'], updateCmsShop);
+app.get(['/api/shop/filter', '/shop/filter'], filterCmsShop);
+app.post(['/api/shop/filter', '/shop/filter'], filterCmsShop);
+app.get(['/api/shop/divisions', '/shop/divisions'], getShopDivisions);
+app.post(['/api/shop/products', '/shop/products'], createShopProduct);
+app.get(['/api/shop/products/:idOrSlug', '/shop/products/:idOrSlug'], getShopProductBySlug);
+app.put(['/api/shop/products/:idOrSlug', '/shop/products/:idOrSlug'], updateShopProductById);
+app.delete(['/api/shop/products/:idOrSlug', '/shop/products/:idOrSlug'], deleteShopProductById);
 
 // Direct Contact Locations routes (/api/contact/locations and /api/contact/addresses)
 app.post(['/api/contact/locations', '/api/contact/addresses'], updateContactLocations);

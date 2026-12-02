@@ -57,6 +57,18 @@ export const defaultCmsShopData = {
           { id: 'b1-2', en: 'FDA Registered', ar: 'مسجل لدى FDA' },
           { id: 'b1-3', en: 'ISO Certified', ar: 'معتمد من ISO' },
         ],
+        categories: ['Medical Equipment', 'Patient Monitoring'],
+        category: 'Medical Equipment',
+        countryOfOrigin: 'Germany',
+        certifications: ['CE', 'FDA', 'ISO'],
+        productType: 'Quote Only',
+        priceUsd: '',
+        verificationRequired: true,
+        mohRegistrationNo: '',
+        genericName: '',
+        dosageFormStrength: '',
+        warranty: '2 Years Manufacturer Warranty & 24/7 Technical Support',
+        division: 'Medics Innovator',
         buttonText: {
           en: 'Request a Quote',
           ar: 'طلب عرض أسعار',
@@ -97,6 +109,18 @@ export const defaultCmsShopData = {
           { id: 'b2-1', en: 'CE Certified', ar: 'معتمد من CE' },
           { id: 'b2-2', en: 'ISO Certified', ar: 'معتمد من ISO' },
         ],
+        categories: ['Medical Equipment', 'Ultrasound & Diagnostics'],
+        category: 'Medical Equipment',
+        countryOfOrigin: 'Japan',
+        certifications: ['CE', 'ISO'],
+        productType: 'Quote Only',
+        priceUsd: '',
+        verificationRequired: true,
+        mohRegistrationNo: '',
+        genericName: '',
+        dosageFormStrength: '',
+        warranty: '3 Years On-site Warranty & Calibration Included',
+        division: 'Medics Innovator',
         buttonText: {
           en: 'Request a Quote',
           ar: 'طلب عرض أسعار',
@@ -137,6 +161,18 @@ export const defaultCmsShopData = {
           { id: 'b3-1', en: 'CE Certified', ar: 'معتمد من CE' },
           { id: 'b3-2', en: 'FDA Registered', ar: 'مسجل لدى FDA' },
         ],
+        categories: ['Healthcare Solutions', 'Infusion & ICU'],
+        category: 'Healthcare Solutions',
+        countryOfOrigin: 'USA',
+        certifications: ['CE', 'FDA'],
+        productType: 'Quote Only',
+        priceUsd: '',
+        verificationRequired: true,
+        mohRegistrationNo: '',
+        genericName: '',
+        dosageFormStrength: '',
+        warranty: '2 Years Standard Warranty',
+        division: 'Medics Innovator',
         buttonText: {
           en: 'Request a Quote',
           ar: 'طلب عرض أسعار',
@@ -145,6 +181,146 @@ export const defaultCmsShopData = {
       },
     ],
   },
+};
+
+const normalizeFilterToken = (text: string): string =>
+  (text || '')
+    .toString()
+    .trim()
+    .toLowerCase()
+    .replace(/[-\s_]+/g, ' ');
+
+const parseStringList = (val: unknown): string[] => {
+  if (Array.isArray(val)) {
+    return Array.from(
+      new Set(val.map((item) => String(item || '').trim()).filter(Boolean))
+    );
+  }
+  if (typeof val === 'string') {
+    return Array.from(
+      new Set(
+        val
+          .split(/[,|\n]/)
+          .map((item) => item.trim())
+          .filter(Boolean)
+      )
+    );
+  }
+  return [];
+};
+
+const parseBooleanFlag = (val: unknown): boolean => {
+  if (typeof val === 'boolean') return val;
+  if (typeof val === 'number') return val !== 0;
+  if (typeof val === 'string') {
+    return /^(true|yes|1|y)$/i.test(val.trim());
+  }
+  return false;
+};
+
+export const extractShopDivisions = (products: IShopProduct[] = []) => {
+  const map = new Map<string, { division: string; count: number }>();
+  for (const prod of products) {
+    const div = String(prod?.division || '').trim();
+    if (!div) continue;
+    const key = normalizeFilterToken(div);
+    if (!map.has(key)) {
+      map.set(key, { division: div, count: 0 });
+    }
+    map.get(key)!.count += 1;
+  }
+  return Array.from(map.values());
+};
+
+export const extractShopCategories = (products: IShopProduct[] = []) => {
+  const map = new Map<string, { category: string; count: number }>();
+  for (const prod of products) {
+    const cats = parseStringList(prod?.categories);
+    if (cats.length === 0 && prod?.category) {
+      cats.push(String(prod.category).trim());
+    }
+    for (const c of cats) {
+      const key = normalizeFilterToken(c);
+      if (!map.has(key)) {
+        map.set(key, { category: c, count: 0 });
+      }
+      map.get(key)!.count += 1;
+    }
+  }
+  return Array.from(map.values());
+};
+
+export const filterShopProductsList = (
+  products: IShopProduct[] = [],
+  filters: {
+    division?: string;
+    category?: string;
+    productType?: string;
+    search?: string;
+  }
+): IShopProduct[] => {
+  const divisionRaw = filters.division ? normalizeFilterToken(filters.division) : '';
+  const isAllDivision = !divisionRaw || divisionRaw === 'all' || divisionRaw === '*';
+
+  const categoryRaw = filters.category ? normalizeFilterToken(filters.category) : '';
+  const isAllCategory = !categoryRaw || categoryRaw === 'all' || categoryRaw === '*';
+
+  const typeRaw = filters.productType ? normalizeFilterToken(filters.productType) : '';
+  const isAllType = !typeRaw || typeRaw === 'all' || typeRaw === '*';
+
+  const searchRaw = filters.search ? filters.search.trim().toLowerCase() : '';
+
+  return products.filter((prod) => {
+    if (!isAllDivision) {
+      const prodDiv = normalizeFilterToken(prod?.division || '');
+      if (
+        !prodDiv ||
+        (prodDiv !== divisionRaw &&
+          !prodDiv.includes(divisionRaw) &&
+          !divisionRaw.includes(prodDiv))
+      ) {
+        return false;
+      }
+    }
+
+    if (!isAllCategory) {
+      const cats = parseStringList(prod?.categories);
+      if (prod?.category) cats.push(prod.category);
+      const matchesCat = cats.some((c) => {
+        const nc = normalizeFilterToken(c);
+        return nc === categoryRaw || nc.includes(categoryRaw) || categoryRaw.includes(nc);
+      });
+      if (!matchesCat) return false;
+    }
+
+    if (!isAllType) {
+      const pt = normalizeFilterToken(prod?.productType || '');
+      if (!pt || (pt !== typeRaw && !pt.includes(typeRaw))) {
+        return false;
+      }
+    }
+
+    if (searchRaw) {
+      const haystack = [
+        prod?.name?.en,
+        prod?.name?.ar,
+        prod?.brand?.en,
+        prod?.brand?.ar,
+        prod?.slug,
+        prod?.division,
+        prod?.countryOfOrigin,
+        prod?.genericName,
+        prod?.mohRegistrationNo,
+        ...(prod?.categories || []),
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      if (!haystack.includes(searchRaw)) return false;
+    }
+
+    return true;
+  });
 };
 
 const normalizeProductForWrite = (raw: Partial<IShopProduct>, index: number): IShopProduct => {
@@ -174,6 +350,37 @@ const normalizeProductForWrite = (raw: Partial<IShopProduct>, index: number): IS
       }))
     : [];
 
+  const categories = parseStringList(raw.categories);
+  const singleCategory = String(raw.category || '').trim();
+  if (singleCategory && !categories.some((c) => c.toLowerCase() === singleCategory.toLowerCase())) {
+    categories.unshift(singleCategory);
+  }
+
+  const certifications = parseStringList(raw.certifications);
+  const rawBadges = Array.isArray(raw.badges)
+    ? raw.badges
+        .map((b, bIdx) => ({
+          id: b?.id || `b-${Date.now()}-${bIdx}`,
+          en: String(b?.en || ''),
+          ar: String(b?.ar || ''),
+        }))
+        .filter((b) => b.en || b.ar)
+    : [];
+
+  // Sync certifications and badges cleanly if one is empty
+  const finalBadges =
+    rawBadges.length > 0
+      ? rawBadges
+      : certifications.map((cert, idx) => ({
+          id: `b-${Date.now()}-${idx}`,
+          en: cert,
+          ar: cert,
+        }));
+  const finalCertifications =
+    certifications.length > 0
+      ? certifications
+      : finalBadges.map((b) => b.en).filter(Boolean);
+
   return {
     id,
     slug,
@@ -196,13 +403,19 @@ const normalizeProductForWrite = (raw: Partial<IShopProduct>, index: number): IS
       ar: String(raw.productDescription?.ar || ''),
     },
     specifications,
-    badges: Array.isArray(raw.badges)
-      ? raw.badges.map((b, bIdx) => ({
-          id: b?.id || `b-${Date.now()}-${bIdx}`,
-          en: String(b?.en || ''),
-          ar: String(b?.ar || ''),
-        }))
-      : [],
+    badges: finalBadges,
+    categories,
+    category: categories[0] || singleCategory,
+    countryOfOrigin: String(raw.countryOfOrigin || '').trim(),
+    certifications: finalCertifications,
+    productType: String(raw.productType || 'Quote Only').trim(),
+    priceUsd: raw.priceUsd !== undefined && raw.priceUsd !== null ? String(raw.priceUsd).trim() : '',
+    verificationRequired: parseBooleanFlag(raw.verificationRequired),
+    mohRegistrationNo: String(raw.mohRegistrationNo || '').trim(),
+    genericName: String(raw.genericName || '').trim(),
+    dosageFormStrength: String(raw.dosageFormStrength || '').trim(),
+    warranty: String(raw.warranty || '').trim(),
+    division: String(raw.division || '').trim(),
     buttonText: {
       en: String(raw.buttonText?.en || 'Request a Quote'),
       ar: String(raw.buttonText?.ar || 'طلب عرض أسعار'),
@@ -211,8 +424,8 @@ const normalizeProductForWrite = (raw: Partial<IShopProduct>, index: number): IS
   };
 };
 
-// GET /api/cms/shop
-export const getCmsShop = async (_req: Request, res: Response): Promise<void> => {
+// GET /api/cms/shop (supports optional ?division=...&category=...&productType=...&search=...)
+export const getCmsShop = async (req: Request, res: Response): Promise<void> => {
   try {
     let shopDoc = await CmsShop.findOne();
 
@@ -283,6 +496,19 @@ export const getCmsShop = async (_req: Request, res: Response): Promise<void> =>
               }
             }
 
+            // Backfill division / categories / certifications on default seed products if undefined
+            let nextDivision = rawObj.division;
+            if (nextDivision === undefined && defaultMatch?.division) {
+              nextDivision = defaultMatch.division;
+              modified = true;
+            }
+
+            let nextCategories = rawObj.categories;
+            if ((!Array.isArray(nextCategories) || nextCategories.length === 0) && defaultMatch?.categories?.length) {
+              nextCategories = defaultMatch.categories;
+              modified = true;
+            }
+
             return {
               ...rawObj,
               slug: nextSlug,
@@ -290,6 +516,24 @@ export const getCmsShop = async (_req: Request, res: Response): Promise<void> =>
               images: nextImages,
               productDescription: nextProductDesc,
               specifications: nextSpecs || [],
+              division: nextDivision ?? '',
+              categories: Array.isArray(nextCategories) ? nextCategories : [],
+              category: rawObj.category || (Array.isArray(nextCategories) ? nextCategories[0] : '') || '',
+              countryOfOrigin: rawObj.countryOfOrigin ?? defaultMatch?.countryOfOrigin ?? '',
+              certifications:
+                Array.isArray(rawObj.certifications) && rawObj.certifications.length > 0
+                  ? rawObj.certifications
+                  : defaultMatch?.certifications || [],
+              productType: rawObj.productType || defaultMatch?.productType || 'Quote Only',
+              priceUsd: rawObj.priceUsd ?? defaultMatch?.priceUsd ?? '',
+              verificationRequired:
+                rawObj.verificationRequired !== undefined
+                  ? Boolean(rawObj.verificationRequired)
+                  : defaultMatch?.verificationRequired ?? false,
+              mohRegistrationNo: rawObj.mohRegistrationNo ?? defaultMatch?.mohRegistrationNo ?? '',
+              genericName: rawObj.genericName ?? defaultMatch?.genericName ?? '',
+              dosageFormStrength: rawObj.dosageFormStrength ?? defaultMatch?.dosageFormStrength ?? '',
+              warranty: rawObj.warranty ?? defaultMatch?.warranty ?? '',
             };
           });
         }
@@ -301,15 +545,280 @@ export const getCmsShop = async (_req: Request, res: Response): Promise<void> =>
       }
     }
 
+    const docObj = typeof shopDoc.toObject === 'function' ? shopDoc.toObject() : { ...shopDoc };
+    const allProducts: IShopProduct[] = docObj.headerSection?.products || [];
+    const availableDivisions = extractShopDivisions(allProducts);
+    const availableCategories = extractShopCategories(allProducts);
+
+    const divisionParam = (req.query?.division as string) || '';
+    const categoryParam = (req.query?.category as string) || '';
+    const productTypeParam = (req.query?.productType as string) || '';
+    const searchParam = (req.query?.search as string) || '';
+
+    const hasFilters = Boolean(divisionParam || categoryParam || productTypeParam || searchParam);
+    const filteredProducts = hasFilters
+      ? filterShopProductsList(allProducts, {
+          division: divisionParam,
+          category: categoryParam,
+          productType: productTypeParam,
+          search: searchParam,
+        })
+      : allProducts;
+
     res.status(200).json({
       success: true,
-      data: shopDoc,
+      availableDivisions,
+      availableCategories,
+      totalProducts: allProducts.length,
+      filteredCount: filteredProducts.length,
+      data: {
+        ...docObj,
+        availableDivisions,
+        availableCategories,
+        divisionTags: availableDivisions.map((d) => d.division),
+        categoryTags: availableCategories.map((c) => c.category),
+        headerSection: {
+          ...docObj.headerSection,
+          products: filteredProducts,
+          ...(hasFilters ? { allProducts } : {}),
+        },
+      },
     });
   } catch (error: any) {
     console.error('Error fetching CMS Shop:', error);
     res.status(500).json({
       success: false,
       message: 'Failed to fetch CMS Shop data',
+      error: error.message,
+    });
+  }
+};
+
+// GET / POST /api/cms/shop/filter
+export const filterCmsShop = async (req: Request, res: Response): Promise<void> => {
+  try {
+    let shopDoc = await CmsShop.findOne();
+    if (!shopDoc) {
+      shopDoc = new CmsShop(defaultCmsShopData);
+      await shopDoc.save();
+    }
+
+    const docObj = typeof shopDoc.toObject === 'function' ? shopDoc.toObject() : { ...shopDoc };
+    const allProducts: IShopProduct[] = docObj.headerSection?.products || [];
+    const availableDivisions = extractShopDivisions(allProducts);
+    const availableCategories = extractShopCategories(allProducts);
+
+    const division =
+      (req.query?.division as string) || (req.body?.division as string) || 'all';
+    const category =
+      (req.query?.category as string) || (req.body?.category as string) || 'all';
+    const productType =
+      (req.query?.productType as string) || (req.body?.productType as string) || 'all';
+    const search =
+      (req.query?.search as string) || (req.body?.search as string) || '';
+
+    const filteredProducts = filterShopProductsList(allProducts, {
+      division,
+      category,
+      productType,
+      search,
+    });
+
+    res.status(200).json({
+      success: true,
+      filter: {
+        division,
+        category,
+        productType,
+        search,
+        totalMatches: filteredProducts.length,
+        totalProducts: allProducts.length,
+      },
+      data: {
+        products: filteredProducts,
+        allProducts,
+        availableDivisions,
+        availableCategories,
+        divisionTags: availableDivisions.map((d) => d.division),
+        categoryTags: availableCategories.map((c) => c.category),
+        total: filteredProducts.length,
+        totalProducts: allProducts.length,
+        headerSection: {
+          title: docObj.headerSection?.title || defaultCmsShopData.headerSection.title,
+          description: docObj.headerSection?.description || defaultCmsShopData.headerSection.description,
+          products: filteredProducts,
+        },
+      },
+    });
+  } catch (error: any) {
+    console.error('Error filtering CMS Shop:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to filter shop products',
+      error: error.message,
+    });
+  }
+};
+
+// GET /api/cms/shop/divisions
+export const getShopDivisions = async (_req: Request, res: Response): Promise<void> => {
+  try {
+    let shopDoc = await CmsShop.findOne();
+    if (!shopDoc) {
+      shopDoc = new CmsShop(defaultCmsShopData);
+      await shopDoc.save();
+    }
+    const allProducts: IShopProduct[] = shopDoc.headerSection?.products || [];
+    const divisions = extractShopDivisions(allProducts);
+    const categories = extractShopCategories(allProducts);
+
+    res.status(200).json({
+      success: true,
+      data: {
+        divisions,
+        divisionTags: divisions.map((d) => d.division),
+        categories,
+        categoryTags: categories.map((c) => c.category),
+        totalProducts: allProducts.length,
+      },
+    });
+  } catch (error: any) {
+    console.error('Error fetching Shop divisions:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch Shop divisions',
+      error: error.message,
+    });
+  }
+};
+
+// POST /api/cms/shop/products
+export const createShopProduct = async (req: Request, res: Response): Promise<void> => {
+  try {
+    let shopDoc = await CmsShop.findOne();
+    if (!shopDoc) {
+      shopDoc = new CmsShop(defaultCmsShopData);
+    }
+
+    const existing = shopDoc.headerSection?.products || [];
+    const newProduct = normalizeProductForWrite(req.body || {}, existing.length);
+
+    if (!newProduct.name.en.trim() && !newProduct.name.ar.trim()) {
+      res.status(400).json({
+        success: false,
+        message: 'Product name is required',
+      });
+      return;
+    }
+
+    shopDoc.headerSection = {
+      title: shopDoc.headerSection?.title || defaultCmsShopData.headerSection.title,
+      description: shopDoc.headerSection?.description || defaultCmsShopData.headerSection.description,
+      products: [...existing, newProduct],
+    };
+    shopDoc.markModified('headerSection');
+    await shopDoc.save();
+
+    res.status(201).json({
+      success: true,
+      message: 'Product added successfully',
+      product: newProduct,
+      data: shopDoc,
+    });
+  } catch (error: any) {
+    console.error('Error creating Shop product:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to create Shop product',
+      error: error.message,
+    });
+  }
+};
+
+// PUT /api/cms/shop/products/:idOrSlug
+export const updateShopProductById = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const idOrSlug = String(req.params.idOrSlug || '').trim().toLowerCase();
+    let shopDoc = await CmsShop.findOne();
+    if (!shopDoc) {
+      shopDoc = new CmsShop(defaultCmsShopData);
+    }
+
+    const existing = shopDoc.headerSection?.products || [];
+    const idx = existing.findIndex(
+      (p, i) =>
+        String(p.id || '').toLowerCase() === idOrSlug ||
+        String(p.slug || '').toLowerCase() === idOrSlug ||
+        `prod-${i}` === idOrSlug
+    );
+
+    if (idx === -1) {
+      res.status(404).json({ success: false, message: 'Product not found' });
+      return;
+    }
+
+    const prevObj =
+      typeof (existing[idx] as any).toObject === 'function'
+        ? (existing[idx] as any).toObject()
+        : existing[idx];
+    const updatedProduct = normalizeProductForWrite(
+      { ...prevObj, ...(req.body || {}), id: prevObj.id },
+      idx
+    );
+
+    existing[idx] = updatedProduct;
+    shopDoc.headerSection.products = existing;
+    shopDoc.markModified('headerSection');
+    await shopDoc.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Product updated successfully',
+      product: updatedProduct,
+      data: shopDoc,
+    });
+  } catch (error: any) {
+    console.error('Error updating Shop product:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to update Shop product',
+      error: error.message,
+    });
+  }
+};
+
+// DELETE /api/cms/shop/products/:idOrSlug
+export const deleteShopProductById = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const idOrSlug = String(req.params.idOrSlug || '').trim().toLowerCase();
+    const shopDoc = await CmsShop.findOne();
+    if (!shopDoc) {
+      res.status(404).json({ success: false, message: 'Shop document not found' });
+      return;
+    }
+
+    const existing = shopDoc.headerSection?.products || [];
+    const nextList = existing.filter(
+      (p, i) =>
+        String(p.id || '').toLowerCase() !== idOrSlug &&
+        String(p.slug || '').toLowerCase() !== idOrSlug &&
+        `prod-${i}` !== idOrSlug
+    );
+
+    shopDoc.headerSection.products = nextList;
+    shopDoc.markModified('headerSection');
+    await shopDoc.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Product deleted successfully',
+      data: shopDoc,
+    });
+  } catch (error: any) {
+    console.error('Error deleting Shop product:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to delete Shop product',
       error: error.message,
     });
   }
@@ -637,6 +1146,15 @@ export const parseShopExcelBuffer = (buffer: Buffer): Partial<IShopProduct>[] =>
     const btnTextAr = getCell(row, 'Button Text (Arabic)', 'button_text_ar') || 'طلب عرض أسعار';
     const btnUrl = getCell(row, 'Button Link URL', 'button_url') || '/contact';
 
+    const categoryRaw = getCell(row, 'Category *', 'Category', 'Categories');
+    const divisionRaw = getCell(row, 'Division', 'Shop section *', 'Shop section', 'Section');
+    const productTypeRaw = getCell(row, 'Product type *', 'Product type') || 'Quote Only';
+    const priceRaw = getCell(row, 'Price (USD) — Fixed Price only', 'Price (USD)', 'priceUsd');
+    const verificationRaw = getCell(row, 'Verification required? *', 'Verification required');
+    const mohRegRaw = getCell(row, 'MOH registration no. (pharma only)', 'MOH registration no');
+    const genericNameRaw = getCell(row, 'Generic name (pharma only)', 'Generic name');
+    const dosageRaw = getCell(row, 'Dosage form / strength (pharma only)', 'Dosage form / strength');
+
     products.push({
       id: `prod-${Date.now()}-${idx + 1}`,
       slug: customSlug
@@ -655,6 +1173,18 @@ export const parseShopExcelBuffer = (buffer: Buffer): Partial<IShopProduct>[] =>
       },
       specifications,
       badges,
+      categories: parseStringList(categoryRaw),
+      category: parseStringList(categoryRaw)[0] || '',
+      countryOfOrigin: origin,
+      certifications: enBadges,
+      productType: productTypeRaw,
+      priceUsd: priceRaw,
+      verificationRequired: parseBooleanFlag(verificationRaw),
+      mohRegistrationNo: mohRegRaw,
+      genericName: genericNameRaw,
+      dosageFormStrength: dosageRaw,
+      warranty,
+      division: divisionRaw,
       buttonText: { en: btnTextEn, ar: btnTextAr },
       buttonUrl: btnUrl,
     });
