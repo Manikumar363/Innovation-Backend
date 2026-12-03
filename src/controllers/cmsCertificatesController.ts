@@ -30,8 +30,14 @@ export const defaultCertificatesData = {
         en: 'General trade; trade in medical and laboratory equipment and supplies; commercial agencies; industrial, agricultural and real estate investments; general contracting; hospital management and administrative services (IAF Code 35)',
         ar: 'التجارة العامة؛ تجارة الأجهزة والمستلزمات الطبية والمختبرية؛ الوكالات التجارية؛ الاستثمارات الصناعية والزراعية والعقارية؛ المقاولات العامة؛ إدارة المستشفيات والخدمات الإدارية (IAF Code 35)',
       },
-      issued: '7 Dec 2025',
-      expires: '6 Dec 2028',
+      issued: {
+        en: '7 Dec 2025',
+        ar: '7 ديسمبر 2025',
+      },
+      expires: {
+        en: '6 Dec 2028',
+        ar: '6 ديسمبر 2028',
+      },
       imageUrl: '',
       pdfUrl: '',
       order: 1,
@@ -61,8 +67,8 @@ const normalizeCertificateItem = (raw: any, index = 0): ICertificateItem => ({
   holder: toBilingual(raw?.holder, ''),
   number: String(raw?.number ?? ''),
   scope: toBilingual(raw?.scope, ''),
-  issued: String(raw?.issued ?? ''),
-  expires: String(raw?.expires ?? ''),
+  issued: toBilingual(raw?.issued, ''),
+  expires: toBilingual(raw?.expires, ''),
   imageUrl: String(raw?.imageUrl ?? raw?.image ?? ''),
   pdfUrl: String(raw?.pdfUrl ?? raw?.pdf ?? ''),
   order: typeof raw?.order === 'number' ? raw.order : index + 1,
@@ -81,12 +87,17 @@ export const getCertificates = async (
       doc = await CmsCertificates.create(defaultCertificatesData);
     }
 
-    const certificates = Array.isArray(doc.certificates) ? doc.certificates : [];
+    const certificates = Array.isArray(doc.certificates)
+      ? doc.certificates.map((c, idx) => normalizeCertificateItem(c, idx))
+      : [];
 
     res.status(200).json({
       success: true,
       count: certificates.length,
-      data: doc,
+      data: {
+        ...doc,
+        certificates,
+      },
       certificates,
     });
   } catch (error) {
@@ -117,7 +128,7 @@ export const getCertificateById = async (
 
     res.status(200).json({
       success: true,
-      data: found,
+      data: normalizeCertificateItem(found),
     });
   } catch (error) {
     next(error);

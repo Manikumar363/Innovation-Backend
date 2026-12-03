@@ -11,8 +11,8 @@ export interface ICertificateItem {
   holder: IBilingualText;
   number: string;
   scope: IBilingualText;
-  issued: string;
-  expires: string;
+  issued: IBilingualText;
+  expires: IBilingualText;
   imageUrl: string;
   pdfUrl: string;
   order?: number;
@@ -44,8 +44,8 @@ const CertificateItemSchema = new Schema(
     holder: { type: BilingualSchema, required: true },
     number: { type: String, default: '' },
     scope: { type: BilingualSchema, default: () => ({ en: '', ar: '' }) },
-    issued: { type: String, default: '' },
-    expires: { type: String, default: '' },
+    issued: { type: BilingualSchema, default: () => ({ en: '', ar: '' }) },
+    expires: { type: BilingualSchema, default: () => ({ en: '', ar: '' }) },
     imageUrl: { type: String, default: '' },
     pdfUrl: { type: String, default: '' },
     order: { type: Number, default: 0 },

@@ -7,7 +7,7 @@ export interface IBilingualText {
 
 export interface IBrandItem {
   id: string;
-  name: string;
+  name: IBilingualText;
   logoUrl: string;
   websiteUrl?: string;
   order?: number;
@@ -34,7 +34,7 @@ const BilingualSchema = new Schema(
 const BrandItemSchema = new Schema(
   {
     id: { type: String, default: () => new mongoose.Types.ObjectId().toString() },
-    name: { type: String, default: '' },
+    name: { type: BilingualSchema, default: () => ({ en: '', ar: '' }) },
     logoUrl: { type: String, default: '' },
     websiteUrl: { type: String, default: '' },
     order: { type: Number, default: 0 },

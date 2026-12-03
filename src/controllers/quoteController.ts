@@ -2,6 +2,78 @@ import { Request, Response } from 'express';
 import QuoteRequest, { QuoteStatus } from '../models/QuoteRequest';
 import CmsShop from '../models/CmsShop';
 
+const extractProductText = (val: unknown): string => {
+  if (typeof val === 'string') return val.trim();
+  if (val && typeof val === 'object') {
+    const obj = val as Record<string, unknown>;
+    return (
+      extractProductText(obj.en) ||
+      extractProductText(obj.name) ||
+      extractProductText(obj.title) ||
+      extractProductText(obj.label) ||
+      extractProductText(obj.ar)
+    );
+  }
+  return '';
+};
+
+const isPharmaShopProduct = (p: any): boolean =>
+  Boolean(
+    p?.mohRegistrationNo?.trim() ||
+      p?.genericName?.trim() ||
+      p?.dosageFormStrength?.trim() ||
+      (Array.isArray(p?.categories) && p.categories.some((c: string) => /pharma/i.test(c)))
+  );
+
+const findMatchingShopProduct = (products: any[], productId: string, productName: string) => {
+  const idLower = productId.trim().toLowerCase();
+  const nameLower = productName.trim().toLowerCase();
+
+  return products.find((p) => {
+    const pIds = [p?.id, p?._id, p?.slug]
+      .filter(Boolean)
+      .map((v) => String(v).trim().toLowerCase());
+    const pNames = [p?.name?.en, p?.name?.ar]
+      .filter(Boolean)
+      .map((v) => String(v).trim().toLowerCase());
+
+    if (idLower && pIds.includes(idLower)) return true;
+    if (nameLower && pNames.includes(nameLower)) return true;
+    return false;
+  });
+};
+
+const hydrateQuoteProductNames = async <T extends Record<string, any>>(quotes: T[]): Promise<T[]> => {
+  const needsLookup = quotes.some(
+    (q) =>
+      q?.productId &&
+      (!q?.productName || String(q.productName).trim().toLowerCase() === 'general inquiry')
+  );
+  if (!needsLookup) return quotes;
+
+  const shopDoc = await CmsShop.findOne().lean().catch(() => null);
+  const products = shopDoc?.headerSection?.products || [];
+  if (products.length === 0) return quotes;
+
+  return quotes.map((q) => {
+    const currentName = String(q?.productName || '').trim();
+    if (currentName && currentName.toLowerCase() !== 'general inquiry') {
+      return q;
+    }
+    const matched = findMatchingShopProduct(products, String(q?.productId || ''), '');
+    if (!matched) return q;
+
+    const resolvedName = extractProductText(matched.name);
+    if (!resolvedName) return q;
+
+    const plain = typeof q.toObject === 'function' ? q.toObject() : { ...q };
+    return {
+      ...plain,
+      productName: resolvedName,
+    };
+  });
+};
+
 /**
  * @desc    Submit a new quote request (Public endpoint for end-users)
  * @route   POST /api/quotes
@@ -11,7 +83,15 @@ export const createQuoteRequest = async (req: Request, res: Response): Promise<v
   try {
     const {
       productName,
+      product_name,
+      productTitle,
+      itemName,
+      serviceName,
+      product,
       productId,
+      product_id,
+      productSlug,
+      slug,
       fullName,
       institution,
       companyName,
@@ -30,6 +110,23 @@ export const createQuoteRequest = async (req: Request, res: Response): Promise<v
       isPharmaceutical,
       source,
     } = req.body;
+
+    const rawProductName =
+      extractProductText(productName) ||
+      extractProductText(product_name) ||
+      extractProductText(productTitle) ||
+      extractProductText(itemName) ||
+      extractProductText(serviceName) ||
+      extractProductText(product);
+
+    const rawProductId = String(
+      productId ||
+        product_id ||
+        productSlug ||
+        slug ||
+        (product && typeof product === 'object' ? product.id || product._id || product.slug : '') ||
+        ''
+    ).trim();
 
     const resolvedInstitution = String(
       institution || companyName || companyOrInstitution || ''
@@ -74,28 +171,30 @@ export const createQuoteRequest = async (req: Request, res: Response): Promise<v
       return;
     }
 
-    // Check whether pharmaceutical licence is required
+    // Resolve Shop product details & pharmaceutical requirement
+    let resolvedProductName = rawProductName;
+    let resolvedProductId = rawProductId;
     let requiresPharmaLicence = Boolean(isPharmaceutical);
-    if (!requiresPharmaLicence && (productId || productName)) {
+
+    if (rawProductId || rawProductName) {
       const shopDoc = await CmsShop.findOne().lean().catch(() => null);
       const products = shopDoc?.headerSection?.products || [];
-      const matched = products.find(
-        (p) =>
-          (productId &&
-            (String(p.id || '').toLowerCase() === String(productId).trim().toLowerCase() ||
-              String(p.slug || '').toLowerCase() === String(productId).trim().toLowerCase())) ||
-          (productName &&
-            String(p.name?.en || '').trim().toLowerCase() ===
-              String(productName).trim().toLowerCase())
-      );
-      if (
-        matched &&
-        (Boolean(matched.mohRegistrationNo?.trim()) ||
-          Boolean(matched.genericName?.trim()) ||
-          Boolean(matched.dosageFormStrength?.trim()) ||
-          (matched.categories || []).some((c) => /pharma/i.test(c)))
-      ) {
-        requiresPharmaLicence = true;
+      const matched = findMatchingShopProduct(products, rawProductId, rawProductName);
+
+      if (matched) {
+        const matchedName = extractProductText(matched.name);
+        if (
+          matchedName &&
+          (!resolvedProductName || resolvedProductName.toLowerCase() === 'general inquiry')
+        ) {
+          resolvedProductName = matchedName;
+        }
+        if (!resolvedProductId) {
+          resolvedProductId = String(matched.id || matched.slug || '').trim();
+        }
+        if (!requiresPharmaLicence && isPharmaShopProduct(matched)) {
+          requiresPharmaLicence = true;
+        }
       }
     }
 
@@ -111,8 +210,8 @@ export const createQuoteRequest = async (req: Request, res: Response): Promise<v
 
     const newQuote = await QuoteRequest.create({
       userId: userId || undefined,
-      productName: productName?.trim() || 'General Inquiry',
-      productId: productId?.trim() || '',
+      productName: resolvedProductName || 'General Inquiry',
+      productId: resolvedProductId,
       fullName: String(fullName).trim(),
       institution: resolvedInstitution,
       companyName: resolvedInstitution,
@@ -189,7 +288,7 @@ export const getAllQuoteRequests = async (req: Request, res: Response): Promise<
       query = query.skip((pageNum - 1) * limitNum).limit(limitNum);
     }
 
-    const quotes = await query.exec();
+    const quotes = await hydrateQuoteProductNames(await query.exec());
     const totalCount = await QuoteRequest.countDocuments(filter);
 
     // Get aggregated stats counts
@@ -242,7 +341,8 @@ export const getQuoteRequestById = async (req: Request, res: Response): Promise<
       return;
     }
 
-    res.json({ success: true, data: quote });
+    const [hydratedQuote] = await hydrateQuoteProductNames([quote]);
+    res.json({ success: true, data: hydratedQuote });
   } catch (error: any) {
     console.error('Error fetching quote request by ID:', error);
     res.status(500).json({
