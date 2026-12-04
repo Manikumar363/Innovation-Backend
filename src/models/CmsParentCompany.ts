@@ -16,6 +16,7 @@ const BilingualTextSchema = new Schema<IBilingualText>(
 export interface ICmsParentCompany extends Document {
   websiteName: IBilingualText;
   logo: string;
+  image: string;
   shortDescription: IBilingualText;
   isActive: boolean;
   createdAt: Date;
@@ -29,6 +30,11 @@ const CmsParentCompanySchema = new Schema<ICmsParentCompany>(
       default: () => ({ en: '', ar: '' }),
     },
     logo: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    image: {
       type: String,
       trim: true,
       default: '',

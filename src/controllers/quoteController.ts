@@ -17,14 +17,34 @@ const extractProductText = (val: unknown): string => {
   return '';
 };
 
-const isPharmaShopProduct = (p: any): boolean =>
-  Boolean(
-    p?.isPharmaceutical ||
-      p?.mohRegistrationNo?.trim() ||
-      p?.genericName?.trim() ||
-      p?.dosageFormStrength?.trim() ||
+const parseExplicitPharmaFlag = (val: unknown): boolean | undefined => {
+  if (val === undefined || val === null || val === '') return undefined;
+  if (typeof val === 'boolean') return val;
+  if (typeof val === 'number') return val !== 0;
+  if (typeof val === 'string') {
+    const norm = val.trim().toLowerCase();
+    if (norm === 'true' || norm === '1' || norm === 'yes') return true;
+    if (norm === 'false' || norm === '0' || norm === 'no') return false;
+  }
+  return undefined;
+};
+
+const isMeaningfulPharmaValue = (val: unknown): boolean => {
+  const s = String(val || '').trim();
+  return Boolean(s && !/^(n\/?a|none|null|-+)$/i.test(s));
+};
+
+const isPharmaShopProduct = (p: any): boolean => {
+  if (p?.isPharmaceutical !== undefined && p?.isPharmaceutical !== null) {
+    return Boolean(p.isPharmaceutical);
+  }
+  return Boolean(
+    isMeaningfulPharmaValue(p?.mohRegistrationNo) ||
+      isMeaningfulPharmaValue(p?.genericName) ||
+      isMeaningfulPharmaValue(p?.dosageFormStrength) ||
       (Array.isArray(p?.categories) && p.categories.some((c: string) => /pharma/i.test(c)))
   );
+};
 
 const findMatchingShopProduct = (products: any[], productId: string, productName: string) => {
   const idLower = productId.trim().toLowerCase();
@@ -175,7 +195,8 @@ export const createQuoteRequest = async (req: Request, res: Response): Promise<v
     // Resolve Shop product details & pharmaceutical requirement
     let resolvedProductName = rawProductName;
     let resolvedProductId = rawProductId;
-    let requiresPharmaLicence = Boolean(isPharmaceutical);
+    const explicitPharma = parseExplicitPharmaFlag(isPharmaceutical);
+    let requiresPharmaLicence = explicitPharma === true;
 
     if (rawProductId || rawProductName) {
       const shopDoc = await CmsShop.findOne().lean().catch(() => null);
@@ -193,7 +214,7 @@ export const createQuoteRequest = async (req: Request, res: Response): Promise<v
         if (!resolvedProductId) {
           resolvedProductId = String(matched.id || matched.slug || '').trim();
         }
-        if (!requiresPharmaLicence && isPharmaShopProduct(matched)) {
+        if (explicitPharma === undefined && isPharmaShopProduct(matched)) {
           requiresPharmaLicence = true;
         }
       }
@@ -231,7 +252,7 @@ export const createQuoteRequest = async (req: Request, res: Response): Promise<v
       source: source?.trim() || 'website',
     });
 
-    res.status(201).json({
+    res.status(200).json({
       success: true,
       message: 'Quote request submitted successfully. Our team will get in touch with you shortly.',
       data: newQuote,

@@ -25,6 +25,7 @@ export const defaultParentCompanyData = {
     ar: 'مجموعة المبتكر',
   },
   logo: '',
+  image: '',
   shortDescription: {
     en: 'The parent holding company overseeing specialized divisions across medical supply, pharmaceuticals, and strategic infrastructure.',
     ar: 'الشركة الأم القابضة التي تشرف على الأقسام المتخصصة في الإمدادات الطبية والمستحضرات الصيدلانية والبنية التحتية الاستراتيجية.',
@@ -40,6 +41,9 @@ export const getParentCompany = async (_req: Request, res: Response): Promise<vo
     let doc = await CmsParentCompany.findOne();
     if (!doc) {
       doc = await CmsParentCompany.create(defaultParentCompanyData);
+    } else if (doc.image === undefined) {
+      doc.image = '';
+      await doc.save();
     }
 
     res.status(200).json({
@@ -72,6 +76,9 @@ export const updateParentCompany = async (req: Request, res: Response): Promise<
     }
     if (body.logo !== undefined) {
       doc.logo = typeof body.logo === 'string' ? body.logo.trim() : '';
+    }
+    if (body.image !== undefined) {
+      doc.image = typeof body.image === 'string' ? body.image.trim() : '';
     }
     if (body.shortDescription !== undefined) {
       doc.shortDescription = toBilingual(body.shortDescription, doc.shortDescription);
