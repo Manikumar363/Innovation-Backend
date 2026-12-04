@@ -35,6 +35,7 @@ export interface IShopProduct {
   productType?: string;
   priceUsd?: string;
   verificationRequired?: boolean;
+  isPharmaceutical?: boolean;
   mohRegistrationNo?: string;
   genericName?: string;
   dosageFormStrength?: string;
@@ -101,6 +102,7 @@ const ShopProductSchema = new Schema(
     productType: { type: String, default: 'Quote Only' },
     priceUsd: { type: String, default: '' },
     verificationRequired: { type: Boolean, default: false },
+    isPharmaceutical: { type: Boolean, default: false },
     mohRegistrationNo: { type: String, default: '' },
     genericName: { type: String, default: '' },
     dosageFormStrength: { type: String, default: '' },

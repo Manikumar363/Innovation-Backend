@@ -42,6 +42,8 @@ export interface IContactCorporateOfficeSection {
   workingHoursLabel: IBilingualText;
   workingHoursValue: IBilingualText;
   workingHoursNotes: IBilingualText;
+  websiteLabel?: IBilingualText;
+  websiteValue?: string;
   socialMediaLabel: IBilingualText;
   socialMediaNotes: IBilingualText;
   socialMedia: {
@@ -192,6 +194,14 @@ const CmsContactSchema = new Schema(
           en: '[Owner to confirm. Suggested: Sunday to Thursday, 9:00 AM to 5:00 PM (Baghdad time).]',
           ar: '[بانتظار تأكيد المالك. المقترح: من الأحد إلى الخميس، 9:00 صباحاً إلى 5:00 مساءً (توقيت بغداد).]',
         }),
+      },
+      websiteLabel: {
+        type: BilingualSchema,
+        default: () => ({ en: 'Website', ar: 'الموقع الإلكتروني' }),
+      },
+      websiteValue: {
+        type: String,
+        default: '',
       },
       socialMediaLabel: {
         type: BilingualSchema,

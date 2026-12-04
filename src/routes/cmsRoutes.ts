@@ -77,6 +77,10 @@ import {
   deleteFounderCompany,
   resetFounderToDefaults,
 } from '../controllers/cmsFounderController';
+import {
+  getParentCompany,
+  updateParentCompany,
+} from '../controllers/cmsParentCompanyController';
 
 const router = Router();
 
@@ -239,5 +243,10 @@ router.post('/medics-innovator', updateCmsMedicsInnovator);
 router.get('/medics', getCmsMedicsInnovator);
 router.put('/medics', updateCmsMedicsInnovator);
 router.post('/medics', updateCmsMedicsInnovator);
+
+// CMS Parent Company Routes
+router.get('/parent-company', getParentCompany);
+router.put('/parent-company', updateParentCompany);
+router.post('/parent-company', updateParentCompany);
 
 export default router;

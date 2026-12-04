@@ -45,6 +45,10 @@ import {
   resetFounderToDefaults,
 } from './controllers/cmsFounderController';
 import {
+  getParentCompany,
+  updateParentCompany,
+} from './controllers/cmsParentCompanyController';
+import {
   getAllServices,
   updateServicesSection,
   getServiceBySlug,
@@ -93,6 +97,7 @@ app.get('/', (_req: Request, res: Response) => {
     documentation: '/api/health',
     cmsEndpoint: '/api/cms/home',
     founderEndpoint: '/api/cms/founder (or /api/founder, /founder)',
+    parentCompanyEndpoint: '/api/cms/parent-company (or /api/parent-company, /parent-company)',
     brandsEndpoint: '/api/cms/brands (or /api/brands)',
     ourCompaniesEndpoint: '/api/cms/our-companies (or /api/our-companies)',
     keyFiguresEndpoint: '/api/cms/key-figures (or /api/key-figures)',
@@ -208,6 +213,11 @@ app.delete(['/api/shop/products/:idOrSlug', '/shop/products/:idOrSlug'], deleteS
 
 // Direct Contact Locations routes (/api/contact/locations and /api/contact/addresses)
 app.post(['/api/contact/locations', '/api/contact/addresses'], updateContactLocations);
+
+// Direct Parent Company routes (/api/parent-company and /parent-company)
+app.get(['/api/parent-company', '/parent-company'], getParentCompany);
+app.put(['/api/parent-company', '/parent-company'], updateParentCompany);
+app.post(['/api/parent-company', '/parent-company'], updateParentCompany);
 
 app.use('/api/upload', uploadRouter);
 app.use('/api/quotes', quoteRouter);

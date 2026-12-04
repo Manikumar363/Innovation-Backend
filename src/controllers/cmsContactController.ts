@@ -86,6 +86,11 @@ export const defaultCmsContactData = {
       en: '[Owner to confirm. Suggested: Sunday to Thursday, 9:00 AM to 5:00 PM (Baghdad time).]',
       ar: '[بانتظار تأكيد المالك. المقترح: من الأحد إلى الخميس، 9:00 صباحاً إلى 5:00 مساءً (توقيت بغداد).]',
     },
+    websiteLabel: {
+      en: 'Website',
+      ar: 'الموقع الإلكتروني',
+    },
+    websiteValue: '',
     socialMediaLabel: {
       en: 'Social Media',
       ar: 'وسائل التواصل الاجتماعي',
@@ -171,6 +176,14 @@ export const getCmsContact = async (_req: Request, res: Response): Promise<void>
         }
         if (!contactDoc.corporateOfficeSection.workingHoursNotes || !contactDoc.corporateOfficeSection.workingHoursNotes.en) {
           contactDoc.corporateOfficeSection.workingHoursNotes = defaultCmsContactData.corporateOfficeSection.workingHoursNotes;
+          modified = true;
+        }
+        if (!contactDoc.corporateOfficeSection.websiteLabel || !contactDoc.corporateOfficeSection.websiteLabel.en) {
+          contactDoc.corporateOfficeSection.websiteLabel = defaultCmsContactData.corporateOfficeSection.websiteLabel;
+          modified = true;
+        }
+        if (contactDoc.corporateOfficeSection.websiteValue === undefined) {
+          contactDoc.corporateOfficeSection.websiteValue = defaultCmsContactData.corporateOfficeSection.websiteValue;
           modified = true;
         }
         if (!contactDoc.corporateOfficeSection.socialMediaLabel || !contactDoc.corporateOfficeSection.socialMediaLabel.en) {

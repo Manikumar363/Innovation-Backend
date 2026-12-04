@@ -64,6 +64,7 @@ export const defaultCmsShopData = {
         productType: 'Quote Only',
         priceUsd: '',
         verificationRequired: true,
+        isPharmaceutical: false,
         mohRegistrationNo: '',
         genericName: '',
         dosageFormStrength: '',
@@ -116,6 +117,7 @@ export const defaultCmsShopData = {
         productType: 'Quote Only',
         priceUsd: '',
         verificationRequired: true,
+        isPharmaceutical: false,
         mohRegistrationNo: '',
         genericName: '',
         dosageFormStrength: '',
@@ -168,6 +170,7 @@ export const defaultCmsShopData = {
         productType: 'Quote Only',
         priceUsd: '',
         verificationRequired: true,
+        isPharmaceutical: false,
         mohRegistrationNo: '',
         genericName: '',
         dosageFormStrength: '',
@@ -216,6 +219,37 @@ const parseBooleanFlag = (val: unknown): boolean => {
     return /^(true|yes|1|y)$/i.test(val.trim());
   }
   return false;
+};
+
+const isMeaningfulPharmaValue = (val: unknown): boolean => {
+  const s = String(val || '').trim();
+  return Boolean(s && !/^(n\/?a|none|null|-+)$/i.test(s));
+};
+
+export const computeIsPharmaceutical = (raw: Partial<IShopProduct>): boolean => {
+  if (
+    raw?.isPharmaceutical !== undefined &&
+    raw?.isPharmaceutical !== null &&
+    String(raw.isPharmaceutical).trim() !== ''
+  ) {
+    return parseBooleanFlag(raw.isPharmaceutical);
+  }
+  const hasPharmaDetails =
+    isMeaningfulPharmaValue(raw?.mohRegistrationNo) ||
+    isMeaningfulPharmaValue(raw?.genericName) ||
+    isMeaningfulPharmaValue(raw?.dosageFormStrength);
+  const cats = parseStringList(raw?.categories);
+  if (raw?.category) cats.push(String(raw.category));
+  const hasPharmaCategory = cats.some((c) => /pharma/i.test(c));
+  return hasPharmaDetails || hasPharmaCategory;
+};
+
+const serializeShopProduct = (prod: any): IShopProduct => {
+  const plain = typeof prod?.toObject === 'function' ? prod.toObject() : { ...(prod || {}) };
+  return {
+    ...plain,
+    isPharmaceutical: computeIsPharmaceutical(plain),
+  };
 };
 
 export const extractShopDivisions = (products: IShopProduct[] = []) => {
@@ -411,6 +445,7 @@ const normalizeProductForWrite = (raw: Partial<IShopProduct>, index: number): IS
     productType: String(raw.productType || 'Quote Only').trim(),
     priceUsd: raw.priceUsd !== undefined && raw.priceUsd !== null ? String(raw.priceUsd).trim() : '',
     verificationRequired: parseBooleanFlag(raw.verificationRequired),
+    isPharmaceutical: computeIsPharmaceutical(raw),
     mohRegistrationNo: String(raw.mohRegistrationNo || '').trim(),
     genericName: String(raw.genericName || '').trim(),
     dosageFormStrength: String(raw.dosageFormStrength || '').trim(),
@@ -509,6 +544,11 @@ export const getCmsShop = async (req: Request, res: Response): Promise<void> => 
               modified = true;
             }
 
+            const nextIsPharma = computeIsPharmaceutical(rawObj);
+            if (rawObj.isPharmaceutical === undefined) {
+              modified = true;
+            }
+
             return {
               ...rawObj,
               slug: nextSlug,
@@ -530,6 +570,7 @@ export const getCmsShop = async (req: Request, res: Response): Promise<void> => 
                 rawObj.verificationRequired !== undefined
                   ? Boolean(rawObj.verificationRequired)
                   : defaultMatch?.verificationRequired ?? false,
+              isPharmaceutical: nextIsPharma,
               mohRegistrationNo: rawObj.mohRegistrationNo ?? defaultMatch?.mohRegistrationNo ?? '',
               genericName: rawObj.genericName ?? defaultMatch?.genericName ?? '',
               dosageFormStrength: rawObj.dosageFormStrength ?? defaultMatch?.dosageFormStrength ?? '',
@@ -546,7 +587,7 @@ export const getCmsShop = async (req: Request, res: Response): Promise<void> => 
     }
 
     const docObj = typeof shopDoc.toObject === 'function' ? shopDoc.toObject() : { ...shopDoc };
-    const allProducts: IShopProduct[] = docObj.headerSection?.products || [];
+    const allProducts: IShopProduct[] = (docObj.headerSection?.products || []).map(serializeShopProduct);
     const availableDivisions = extractShopDivisions(allProducts);
     const availableCategories = extractShopCategories(allProducts);
 
@@ -604,7 +645,7 @@ export const filterCmsShop = async (req: Request, res: Response): Promise<void> 
     }
 
     const docObj = typeof shopDoc.toObject === 'function' ? shopDoc.toObject() : { ...shopDoc };
-    const allProducts: IShopProduct[] = docObj.headerSection?.products || [];
+    const allProducts: IShopProduct[] = (docObj.headerSection?.products || []).map(serializeShopProduct);
     const availableDivisions = extractShopDivisions(allProducts);
     const availableCategories = extractShopCategories(allProducts);
 
@@ -851,7 +892,7 @@ export const getShopProductBySlug = async (req: Request, res: Response): Promise
 
     res.status(200).json({
       success: true,
-      data: product,
+      data: serializeShopProduct(product),
     });
   } catch (error: any) {
     console.error('Error fetching Shop product:', error);

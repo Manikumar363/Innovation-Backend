@@ -15,12 +15,22 @@ export interface IFounderCompanyItem {
   isActive?: boolean;
 }
 
+export interface IFounderBiographyPoint {
+  id?: string;
+  en: string;
+  ar: string;
+}
+
 export interface ICmsFounder extends Document {
   founderProfile: {
     image: string;
     role: IBilingualText;
     name: IBilingualText;
     subtitle: IBilingualText;
+  };
+  biographySection?: {
+    title: IBilingualText;
+    points: IFounderBiographyPoint[];
   };
   messageSection: {
     eyebrow: IBilingualText;
@@ -71,6 +81,15 @@ const FounderCompanyItemSchema = new Schema(
   { _id: false }
 );
 
+const FounderBiographyPointSchema = new Schema(
+  {
+    id: { type: String, default: () => `bio-pt-${Date.now()}` },
+    en: { type: String, default: '' },
+    ar: { type: String, default: '' },
+  },
+  { _id: false }
+);
+
 const CmsFounderSchema = new Schema<ICmsFounder>(
   {
     founderProfile: {
@@ -89,6 +108,16 @@ const CmsFounderSchema = new Schema<ICmsFounder>(
       subtitle: {
         type: BilingualSchema,
         default: () => ({ en: 'A message from our founder', ar: 'رسالة من مؤسسنا' }),
+      },
+    },
+    biographySection: {
+      title: {
+        type: BilingualSchema,
+        default: () => ({ en: 'Founder biography (short)', ar: 'السيرة الذاتية للمؤسس (مختصرة)' }),
+      },
+      points: {
+        type: [FounderBiographyPointSchema],
+        default: () => [],
       },
     },
     messageSection: {

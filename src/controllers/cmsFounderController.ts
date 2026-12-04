@@ -18,6 +18,29 @@ export const defaultFounderData = {
       ar: 'رسالة من مؤسسنا',
     },
   },
+  biographySection: {
+    title: {
+      en: 'Founder biography (short)',
+      ar: 'السيرة الذاتية للمؤسس (مختصرة)',
+    },
+    points: [
+      {
+        id: 'bio-pt-1',
+        en: 'Businessman and expert',
+        ar: 'رجل أعمال وخبير',
+      },
+      {
+        id: 'bio-pt-2',
+        en: 'Bachelor of Science in Mathematics, University of Baghdad, graduating among the top students in 2006',
+        ar: 'بكالوريوس علوم في الرياضيات، جامعة بغداد، متخرج ضمن الطلبة الأوائل عام 2006',
+      },
+      {
+        id: 'bio-pt-3',
+        en: 'Professional Doctorate in Insurance and Medical and Professional Malpractice',
+        ar: 'دكتوراه مهنية في التأمين والأخطاء الطبية والمهنية',
+      },
+    ],
+  },
   messageSection: {
     eyebrow: {
       en: 'A MESSAGE FROM OUR FOUNDER',
@@ -152,10 +175,30 @@ export const getCmsFounder = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    let doc = await CmsFounder.findOne().lean();
+    let doc: any = await CmsFounder.findOne().lean();
 
     if (!doc) {
       doc = await CmsFounder.create(defaultFounderData);
+    } else if (
+      !doc.biographySection ||
+      !doc.biographySection.title?.en ||
+      doc.biographySection.image !== undefined
+    ) {
+      const nextBiography = {
+        title: {
+          en: doc.biographySection?.title?.en || defaultFounderData.biographySection.title.en,
+          ar: doc.biographySection?.title?.ar || defaultFounderData.biographySection.title.ar,
+        },
+        points:
+          Array.isArray(doc.biographySection?.points) && doc.biographySection.points.length > 0
+            ? doc.biographySection.points
+            : defaultFounderData.biographySection.points,
+      };
+      doc = await CmsFounder.findByIdAndUpdate(
+        doc._id,
+        { $set: { biographySection: nextBiography } },
+        { new: true }
+      ).lean();
     }
 
     res.status(200).json({
@@ -179,6 +222,10 @@ export const updateCmsFounder = async (
     delete payload.__v;
     delete payload.createdAt;
     delete payload.updatedAt;
+    if (payload.biographySection && typeof payload.biographySection === 'object') {
+      const { image: _unusedImage, ...bioRest } = payload.biographySection;
+      payload.biographySection = bioRest;
+    }
 
     const updated = await CmsFounder.findOneAndUpdate(
       {},

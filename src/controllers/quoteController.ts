@@ -19,7 +19,8 @@ const extractProductText = (val: unknown): string => {
 
 const isPharmaShopProduct = (p: any): boolean =>
   Boolean(
-    p?.mohRegistrationNo?.trim() ||
+    p?.isPharmaceutical ||
+      p?.mohRegistrationNo?.trim() ||
       p?.genericName?.trim() ||
       p?.dosageFormStrength?.trim() ||
       (Array.isArray(p?.categories) && p.categories.some((c: string) => /pharma/i.test(c)))
