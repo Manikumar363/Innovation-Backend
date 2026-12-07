@@ -32,6 +32,88 @@ export const defaultCmsAboutData = {
       ar: 'سنة التأسيس',
     },
   },
+  visionSection: {
+    title: {
+      en: 'Our Vision',
+      ar: 'رؤيتنا',
+    },
+    points: [
+      {
+        id: 'vision-pt-1',
+        en: 'To be the most trusted diversified group in Iraq and the region, known for quality, integrity and lasting partnerships.',
+        ar: 'أن نكون المجموعة المتنوعة الأكثر ثقة في العراق والمنطقة، المعروفة بالجودة والنزاهة والشراكات الدائمة.',
+      },
+    ],
+  },
+  missionSection: {
+    title: {
+      en: 'Our Mission',
+      ar: 'رسالتنا',
+    },
+    points: [
+      {
+        id: 'mission-pt-1',
+        en: 'To deliver reliable products, professional management and complete project solutions that improve healthcare and strengthen businesses, while creating long-term value for our clients, partners and community.',
+        ar: 'تقديم منتجات موثوقة وإدارة احترافية وحلول مشاريع متكاملة تسهم في تحسين الرعاية الصحية وتعزيز الأعمال، مع خلق قيمة طويلة الأمد لعملائنا وشركائنا ومجتمعنا.',
+      },
+    ],
+  },
+  valuesSection: {
+    title: {
+      en: 'Our Values',
+      ar: 'قيمنا',
+    },
+    items: [
+      {
+        id: 'val-item-1',
+        value: { en: 'Integrity', ar: 'النزاهة' },
+        description: {
+          en: 'We act honestly and transparently in every contract and relationship.',
+          ar: 'نتصرف بصدق وشفافية في كل عقد وعلاقة.',
+        },
+      },
+      {
+        id: 'val-item-2',
+        value: { en: 'Quality', ar: 'الجودة' },
+        description: {
+          en: 'We work only with certified products and proven standards.',
+          ar: 'نعمل فقط بمنتجات معتمدة ومعايير مثبتة.',
+        },
+      },
+      {
+        id: 'val-item-3',
+        value: { en: 'Partnership', ar: 'الشراكة' },
+        description: {
+          en: 'We treat our clients and partners as long-term allies.',
+          ar: 'نتعامل مع عملائنا وشركائنا كحلفاء على المدى الطويل.',
+        },
+      },
+      {
+        id: 'val-item-4',
+        value: { en: 'Commitment', ar: 'الالتزام' },
+        description: {
+          en: 'We deliver on time and keep our promises.',
+          ar: 'نلتزم بالمواعيد المحددة ونفي بوعودنا.',
+        },
+      },
+      {
+        id: 'val-item-5',
+        value: { en: 'Innovation', ar: 'الابتكار' },
+        description: {
+          en: "We look for better, smarter ways to solve our clients' problems.",
+          ar: 'نبحث عن طرق أفضل وأكثر ذكاءً لحل مشكلات عملائنا.',
+        },
+      },
+      {
+        id: 'val-item-6',
+        value: { en: 'Responsibility', ar: 'المسؤولية' },
+        description: {
+          en: 'We care about patients, communities and the environment.',
+          ar: 'نهتم بالمرضى والمجتمعات والبيئة.',
+        },
+      },
+    ],
+  },
   journeySection: {
     tagline: {
       en: 'OUR JOURNEY',
@@ -72,43 +154,7 @@ export const defaultCmsAboutData = {
       },
     ],
   },
-  impactSection: {
-    tagline: {
-      en: 'OUR ACHIEVEMENTS',
-      ar: 'إنجازاتنا',
-    },
-    title: {
-      en: 'Our Impact in Numbers',
-      ar: 'أثرنا بالأرقام',
-    },
-    stats: [
-      {
-        id: 'stat-1',
-        number: '20+',
-        description: {
-          en: 'Years of Excellence',
-          ar: 'سنوات من التميز',
-        },
-      },
-      {
-        id: 'stat-2',
-        number: '500+',
-        description: {
-          en: 'Satisfied Customers',
-          ar: 'عميل راضٍ',
-        },
-      },
-      {
-        id: 'stat-3',
-        number: '140+',
-        description: {
-          en: 'Projects Delivered',
-          ar: 'مشروع منجز',
-        },
-      },
-    ],
-  },
-  // Section 5: Our Leadership
+  // Leadership Section
   leadershipSection: {
     tagline: {
       en: 'OUR LEADERSHIP',
@@ -250,173 +296,7 @@ export const defaultCmsAboutData = {
       },
     ],
   },
-  // Section 7: Our Core Values
-  coreValuesSection: {
-    tagline: {
-      en: 'WHAT WE STAND FOR',
-      ar: 'ما نمثله ونلتزم به',
-    },
-    title: {
-      en: 'Our Core Values',
-      ar: 'قيمنا الجوهرية',
-    },
-    description: {
-      en: 'The principles that guide our decisions, shape our actions, and define the relationships we build with our clients, partners, and communities.',
-      ar: 'المبادئ التي توجه قراراتنا، وتشكل أفعالنا، وتحدد العلاقات التي نبنيها مع عملائنا وشركائنا ومجتمعاتنا.',
-    },
-    values: [
-      {
-        id: 'val-1',
-        number: '01',
-        icon: 'Handshake',
-        title: { en: 'Relationships', ar: 'العلاقات والشراكات' },
-        description: {
-          en: 'We build lasting relationships through trust, transparency, and a genuine commitment to understanding and supporting our clients.',
-          ar: 'نبني علاقات دائمة من خلال الثقة والشفافية والالتزام الحقيقي بفهم ودعم عملائنا.',
-        },
-      },
-      {
-        id: 'val-2',
-        number: '02',
-        icon: 'Headphones',
-        title: { en: 'Service', ar: 'الخدمة المتميزة' },
-        description: {
-          en: 'We strive to deliver responsive, reliable, and high-quality service that addresses our clients\' needs and exceeds expectations.',
-          ar: 'نسعى جاهدين لتقديم خدمة سريعة وموثوقة وعالية الجودة تلبي احتياجات عملائنا وتتجاوز التوقعات.',
-        },
-      },
-      {
-        id: 'val-3',
-        number: '03',
-        icon: 'Users',
-        title: { en: 'Partnership & Counsel', ar: 'الشراكة والمشورة' },
-        description: {
-          en: 'We work alongside our partners, offering thoughtful guidance, shared expertise, and collaborative solutions that create lasting value.',
-          ar: 'نعمل جنباً إلى جنب مع شركائنا، ونقدم توجيهاً مدروساً، وخبرات مشتركة، وحلولاً تعاونية تخلق قيمة دائمة.',
-        },
-      },
-      {
-        id: 'val-4',
-        number: '04',
-        icon: 'Scale',
-        title: { en: 'Diversity', ar: 'التنوع والشمولية' },
-        description: {
-          en: 'We value diverse perspectives, experiences, and ideas, recognizing that inclusion strengthens our teams and drives better outcomes.',
-          ar: 'نقدر وجهات النظر والخبرات والأفكار المتنوعة، مدركين أن الشمولية تقوي فرقنا وتحقق نتائج أفضل.',
-        },
-      },
-      {
-        id: 'val-5',
-        number: '05',
-        icon: 'Lightbulb',
-        title: { en: 'Opportunity', ar: 'الفرص والابتكار' },
-        description: {
-          en: 'We identify opportunities for progress and growth, helping businesses and people turn promising ideas into meaningful results.',
-          ar: 'نحدد فرص التقدم والنمو، ونساعد الشركات والأفراد على تحويل الأفكار الواعدة إلى نتائج ذات مغزى.',
-        },
-      },
-      {
-        id: 'val-6',
-        number: '06',
-        icon: 'ShieldCheck',
-        title: { en: 'Authenticity', ar: 'المصداقية والأصالة' },
-        description: {
-          en: 'We act with integrity, remain true to our commitments, and build trust through honest communication and responsible decisions.',
-          ar: 'نتصرف بنزاهة، ونبقى أوفياء لالتزاماتنا، ونبني الثقة من خلال التواصل الصادق والقرارات المسؤولة.',
-        },
-      },
-    ],
-  },
-  // Section 8: Our History & Ownership
-  historySection: {
-    tagline: {
-      en: 'OUR BACKGROUND',
-      ar: 'خلفيتنا وتاريخنا',
-    },
-    title: {
-      en: 'Our History & Ownership',
-      ar: 'تاريخنا وهيكلية الملكية',
-    },
-    description: {
-      en: 'Discover the foundations of our business, the expertise behind our journey, and the framework that supports our continued growth.',
-      ar: 'اكتشف أسس أعمالنا، والخبرة الكامنة وراء مسيرتنا، والإطار الذي يدعم نمونا المستمر.',
-    },
-    items: [
-      {
-        id: 'hist-1',
-        number: '01',
-        icon: 'History',
-        title: { en: 'Brief History', ar: 'نبذة تاريخية' },
-        description: {
-          en: 'Salama was established in 2020, with its headquarters in Baghdad, Iraq. The company specializes in administrative services and investment consultancy across insurance, healthcare, healthcare management, industry, construction, infrastructure, investment, and agriculture. Salama serves as a bridge between businesses and stakeholders, helping facilitate collaboration and achieve efficient, sustainable, and successful outcomes. In its early years, the company established partnerships with several major local and international businesses.',
-          ar: 'تأسست سلامة في عام 2020، ومقرها الرئيسي في بغداد، العراق. وتتخصص الشركة في الخدمات الإدارية والاستشارات الاستثمارية عبر التأمين والرعاية الصحية وإدارة الرعاية الصحية والصناعة والبناء والبنية التحتية والاستثمار والزراعة. وتعمل سلامة كجسر بين الشركات وأصحاب المصلحة، مما يساعد على تسهيل التعاون وتحقيق نتائج فعالة ومستدامة وناجحة.',
-        },
-      },
-      {
-        id: 'hist-2',
-        number: '02',
-        icon: 'Building2',
-        title: { en: 'Shareholding Structure', ar: 'هيكلية المساهمة والملكية' },
-        description: {
-          en: 'Salama\'s shareholding structure outlines the ownership framework behind the company and the interests represented in its business. For an accurate overview of shareholders, ownership percentages, and governance arrangements, refer to the company\'s official corporate documentation.',
-          ar: 'تحدد هيكلية المساهمة في سلامة إطار الملكية وراء الشركة والمصالح الممثلة في أعمالها. للحصول على نظرة دقيقة على المساهمين ونسب الملكية وترتيبات الحوكمة، يرجى الرجوع إلى الوثائق الرسمية للشركة.',
-        },
-      },
-    ],
-  },
-  // Section 9: Our Purpose
-  purposeSection: {
-    tagline: {
-      en: 'OUR PURPOSE',
-      ar: 'هدفنا وغايتنا',
-    },
-    title: {
-      en: 'Driving Progress Through Clear Objectives',
-      ar: 'دفع عجلة التقدم من خلال أهداف واضحة',
-    },
-    description: {
-      en: 'We partner with like-minded organizations to promote sustainability and develop practical solutions. By collaborating with communities, government bodies, and businesses, we bring together expertise, resources, and influence to create positive change, strengthen stakeholder relationships, and uphold ethical business practices.',
-      ar: 'نحن نتشارك مع المنظمات ذات التفكير المماثل لتعزيز الاستدامة وتطوير حلول عملية. من خلال التعاون مع المجتمعات والهيئات الحكومية والشركات، نجمع بين الخبرة والموارد والتأثير لإحداث تغيير إيجابي وتعزيز علاقات أصحاب المصلحة ودعم ممارسات الأعمال الأخلاقية.',
-    },
-    highlightTitle: {
-      en: 'Committed to Shared Progress',
-      ar: 'ملتزمون بالتقدم المشترك',
-    },
-    highlightDescription: {
-      en: 'We believe meaningful results come from responsible management, community engagement, and trusted client partnerships.',
-      ar: 'نحن نؤمن بأن النتائج ذات المغزى تأتي من الإدارة المسؤولة، والمشاركة المجتمعية، والشراكات الموثوقة مع العملاء.',
-    },
-    highlightIcon: 'Heart',
-    objectivesTagline: {
-      en: 'OUR PRIORITIES',
-      ar: 'أولوياتنا',
-    },
-    objectivesTitle: {
-      en: 'Our Objectives',
-      ar: 'أهدافنا',
-    },
-    objectives: [
-      {
-        id: 'obj-1',
-        number: '01',
-        icon: 'Target',
-        title: { en: 'Effective Project Management', ar: 'إدارة المشاريع الفعالة' },
-      },
-      {
-        id: 'obj-2',
-        number: '02',
-        icon: 'HandHeart',
-        title: { en: 'Contributing to Community Service', ar: 'المساهمة في خدمة المجتمع' },
-      },
-      {
-        id: 'obj-3',
-        number: '03',
-        icon: 'ShieldCheck',
-        title: { en: 'Becoming a Trusted Partner for Our Clients', ar: 'أن نصبح شريكاً موثوقاً لعملائنا' },
-      },
-    ],
-  },
-  // Section 10: Call to Action Banner
+  // Call to Action Banner
   bannerSection: {
     tagline: {
       en: "LET'S WORK TOGETHER",
@@ -453,7 +333,20 @@ export const getCmsAbout = async (_req: Request, res: Response, next: NextFuncti
       // Smoothly populate missing sections if an older version of document exists in DB
       let modified = false;
       const merged: any = { ...defaultCmsAboutData, ...data };
+      const unsetFields: Record<string, 1> = {};
 
+      if (!data.visionSection || !Array.isArray(data.visionSection.points) || data.visionSection.points.length === 0) {
+        merged.visionSection = defaultCmsAboutData.visionSection;
+        modified = true;
+      }
+      if (!data.missionSection || !Array.isArray(data.missionSection.points) || data.missionSection.points.length === 0) {
+        merged.missionSection = defaultCmsAboutData.missionSection;
+        modified = true;
+      }
+      if (!data.valuesSection || !Array.isArray(data.valuesSection.items) || data.valuesSection.items.length === 0) {
+        merged.valuesSection = defaultCmsAboutData.valuesSection;
+        modified = true;
+      }
       if (!data.leadershipSection || !data.leadershipSection.leaders || data.leadershipSection.leaders.length === 0) {
         merged.leadershipSection = defaultCmsAboutData.leadershipSection;
         modified = true;
@@ -462,25 +355,25 @@ export const getCmsAbout = async (_req: Request, res: Response, next: NextFuncti
         merged.managementSection = defaultCmsAboutData.managementSection;
         modified = true;
       }
-      if (!data.coreValuesSection || !data.coreValuesSection.values || data.coreValuesSection.values.length === 0) {
-        merged.coreValuesSection = defaultCmsAboutData.coreValuesSection;
-        modified = true;
-      }
-      if (!data.historySection || !data.historySection.items || data.historySection.items.length === 0) {
-        merged.historySection = defaultCmsAboutData.historySection;
-        modified = true;
-      }
-      if (!data.purposeSection || !data.purposeSection.objectives || data.purposeSection.objectives.length === 0) {
-        merged.purposeSection = defaultCmsAboutData.purposeSection;
-        modified = true;
-      }
       if (!data.bannerSection || !data.bannerSection.title?.en) {
         merged.bannerSection = defaultCmsAboutData.bannerSection;
         modified = true;
       }
 
+      for (const removedKey of ['impactSection', 'coreValuesSection', 'historySection', 'purposeSection'] as const) {
+        if ((data as any)[removedKey] !== undefined) {
+          delete merged[removedKey];
+          unsetFields[removedKey] = 1;
+          modified = true;
+        }
+      }
+
       if (modified) {
-        await CmsAbout.updateOne({}, { $set: merged });
+        const updateQuery: any = { $set: merged };
+        if (Object.keys(unsetFields).length > 0) {
+          updateQuery.$unset = unsetFields;
+        }
+        await CmsAbout.updateOne({}, updateQuery);
         data = merged;
       }
     }
@@ -496,11 +389,23 @@ export const getCmsAbout = async (_req: Request, res: Response, next: NextFuncti
 
 export const updateCmsAbout = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const payload = req.body;
+    const payload = { ...(req.body || {}) };
+    delete payload.impactSection;
+    delete payload.coreValuesSection;
+    delete payload.historySection;
+    delete payload.purposeSection;
 
     const updated = await CmsAbout.findOneAndUpdate(
       {},
-      { $set: payload },
+      {
+        $set: payload,
+        $unset: {
+          impactSection: 1,
+          coreValuesSection: 1,
+          historySection: 1,
+          purposeSection: 1,
+        },
+      },
       { new: true, upsert: true, runValidators: true }
     );
 

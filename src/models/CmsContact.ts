@@ -41,6 +41,7 @@ export interface IContactCorporateOfficeSection {
   locations?: IOfficeLocation[];
   workingHoursLabel: IBilingualText;
   workingHoursValue: IBilingualText;
+  workingHoursList?: IBilingualText[];
   workingHoursNotes: IBilingualText;
   websiteLabel?: IBilingualText;
   websiteValue?: string;
@@ -187,6 +188,10 @@ const CmsContactSchema = new Schema(
           en: 'Sunday to Thursday, 9:00 AM to 5:00 PM (Baghdad time)',
           ar: 'من الأحد إلى الخميس، 9:00 صباحاً حتى 5:00 مساءً (توقيت بغداد)',
         }),
+      },
+      workingHoursList: {
+        type: [BilingualSchema],
+        default: () => [],
       },
       workingHoursNotes: {
         type: BilingualSchema,

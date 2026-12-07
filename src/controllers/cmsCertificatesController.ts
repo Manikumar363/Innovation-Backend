@@ -75,21 +75,45 @@ const normalizeCertificateItem = (raw: any, index = 0): ICertificateItem => ({
   isActive: raw?.isActive !== false,
 });
 
+const needsLegacyCertificateRepair = (items: any[]): boolean =>
+  items.some(
+    (c) =>
+      typeof c?.certificate !== 'object' ||
+      c?.certificate === null ||
+      typeof c?.holder !== 'object' ||
+      c?.holder === null ||
+      typeof c?.scope !== 'object' ||
+      c?.scope === null ||
+      typeof c?.issued !== 'object' ||
+      c?.issued === null ||
+      typeof c?.expires !== 'object' ||
+      c?.expires === null
+  );
+
 export const getCertificates = async (
   _req: Request,
   res: Response,
   next: NextFunction
 ): Promise<void> => {
   try {
-    let doc = await CmsCertificates.findOne().lean();
+    let doc: any = await CmsCertificates.findOne().lean();
 
     if (!doc) {
-      doc = await CmsCertificates.create(defaultCertificatesData);
+      const created = await CmsCertificates.create(defaultCertificatesData);
+      doc = created.toObject();
     }
 
-    const certificates = Array.isArray(doc.certificates)
-      ? doc.certificates.map((c, idx) => normalizeCertificateItem(c, idx))
-      : [];
+    const rawCertificates = Array.isArray(doc.certificates) ? doc.certificates : [];
+    const certificates = rawCertificates.map((c: any, idx: number) =>
+      normalizeCertificateItem(c, idx)
+    );
+
+    if (doc._id && needsLegacyCertificateRepair(rawCertificates)) {
+      await CmsCertificates.updateOne(
+        { _id: doc._id },
+        { $set: { certificates } }
+      );
+    }
 
     res.status(200).json({
       success: true,
@@ -171,14 +195,18 @@ export const updateCertificates = async (
       {},
       { $set: updatePayload },
       { new: true, upsert: true, runValidators: true }
-    );
+    ).lean();
+
+    const certificates = Array.isArray(updated?.certificates)
+      ? updated.certificates.map((c: any, idx: number) => normalizeCertificateItem(c, idx))
+      : [];
 
     res.status(200).json({
       success: true,
       message: 'Certificates section updated successfully',
-      count: updated.certificates.length,
-      data: updated,
-      certificates: updated.certificates,
+      count: certificates.length,
+      data: updated ? { ...updated, certificates } : updated,
+      certificates,
     });
   } catch (error) {
     next(error);
@@ -191,12 +219,16 @@ export const addCertificateItem = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    let doc = await CmsCertificates.findOne();
+    let doc: any = await CmsCertificates.findOne().lean();
     if (!doc) {
-      doc = await CmsCertificates.create(defaultCertificatesData);
+      const created = await CmsCertificates.create(defaultCertificatesData);
+      doc = created.toObject();
     }
 
-    const newItem = normalizeCertificateItem(req.body, doc.certificates.length);
+    const existingList = (Array.isArray(doc.certificates) ? doc.certificates : []).map(
+      (c: any, idx: number) => normalizeCertificateItem(c, idx)
+    );
+    const newItem = normalizeCertificateItem(req.body, existingList.length);
     if (!newItem.certificate.en.trim() && !newItem.certificate.ar.trim()) {
       res.status(400).json({
         success: false,
@@ -205,16 +237,20 @@ export const addCertificateItem = async (
       return;
     }
 
-    doc.certificates.push(newItem);
-    await doc.save();
+    const nextCertificates = [...existingList, newItem];
+    const updated = await CmsCertificates.findOneAndUpdate(
+      { _id: doc._id },
+      { $set: { certificates: nextCertificates } },
+      { new: true, runValidators: true }
+    ).lean();
 
     res.status(201).json({
       success: true,
       message: 'Certificate added successfully',
       item: newItem,
-      count: doc.certificates.length,
-      data: doc,
-      certificates: doc.certificates,
+      count: nextCertificates.length,
+      data: updated ? { ...updated, certificates: nextCertificates } : updated,
+      certificates: nextCertificates,
     });
   } catch (error) {
     next(error);
@@ -228,39 +264,64 @@ export const updateCertificateItem = async (
 ): Promise<void> => {
   try {
     const { id } = req.params;
-    const doc = await CmsCertificates.findOne();
+    const doc: any = await CmsCertificates.findOne().lean();
 
     if (!doc) {
       res.status(404).json({ success: false, message: 'Certificates document not found' });
       return;
     }
 
-    const idx = doc.certificates.findIndex((c) => c.id === id);
+    const normalizedList: ICertificateItem[] = (
+      Array.isArray(doc.certificates) ? doc.certificates : []
+    ).map((c: any, i: number) => normalizeCertificateItem(c, i));
+
+    const idx = normalizedList.findIndex((c) => c.id === id);
     if (idx === -1) {
       res.status(404).json({ success: false, message: 'Certificate not found' });
       return;
     }
 
-    const existing = doc.certificates[idx];
+    const existing = normalizedList[idx];
+    const body = req.body || {};
     const updatedItem = normalizeCertificateItem(
       {
         ...existing,
-        ...req.body,
+        ...body,
+        certificate: body.certificate !== undefined
+          ? toBilingual(body.certificate, existing.certificate.en, existing.certificate.ar)
+          : existing.certificate,
+        holder: body.holder !== undefined
+          ? toBilingual(body.holder, existing.holder.en, existing.holder.ar)
+          : existing.holder,
+        scope: body.scope !== undefined
+          ? toBilingual(body.scope, existing.scope.en, existing.scope.ar)
+          : existing.scope,
+        issued: body.issued !== undefined
+          ? toBilingual(body.issued, existing.issued.en, existing.issued.ar)
+          : existing.issued,
+        expires: body.expires !== undefined
+          ? toBilingual(body.expires, existing.expires.en, existing.expires.ar)
+          : existing.expires,
         id: existing.id,
       },
       idx
     );
 
-    doc.certificates[idx] = updatedItem;
-    await doc.save();
+    normalizedList[idx] = updatedItem;
+
+    const updated = await CmsCertificates.findOneAndUpdate(
+      { _id: doc._id },
+      { $set: { certificates: normalizedList } },
+      { new: true, runValidators: true }
+    ).lean();
 
     res.status(200).json({
       success: true,
       message: 'Certificate updated successfully',
       item: updatedItem,
-      count: doc.certificates.length,
-      data: doc,
-      certificates: doc.certificates,
+      count: normalizedList.length,
+      data: updated ? { ...updated, certificates: normalizedList } : updated,
+      certificates: normalizedList,
     });
   } catch (error) {
     next(error);
@@ -279,19 +340,23 @@ export const deleteCertificateItem = async (
       {},
       { $pull: { certificates: { id } } },
       { new: true }
-    );
+    ).lean();
 
     if (!doc) {
       res.status(404).json({ success: false, message: 'Certificates document not found' });
       return;
     }
 
+    const certificates = Array.isArray(doc.certificates)
+      ? doc.certificates.map((c: any, idx: number) => normalizeCertificateItem(c, idx))
+      : [];
+
     res.status(200).json({
       success: true,
       message: 'Certificate deleted successfully',
-      count: doc.certificates.length,
-      data: doc,
-      certificates: doc.certificates,
+      count: certificates.length,
+      data: { ...doc, certificates },
+      certificates,
     });
   } catch (error) {
     next(error);

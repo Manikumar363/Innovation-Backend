@@ -21,6 +21,34 @@ export interface IAboutHeritageSection {
   badgeText: IBilingualText;
 }
 
+// Vision & Mission Point
+export interface IAboutPointItem {
+  id?: string;
+  en: string;
+  ar: string;
+}
+
+export interface IAboutVisionSection {
+  title: IBilingualText;
+  points: IAboutPointItem[];
+}
+
+export interface IAboutMissionSection {
+  title: IBilingualText;
+  points: IAboutPointItem[];
+}
+
+export interface IAboutValueItem {
+  id?: string;
+  value: IBilingualText;
+  description: IBilingualText;
+}
+
+export interface IAboutValuesSection {
+  title: IBilingualText;
+  items: IAboutValueItem[];
+}
+
 // Section 3: Journey / Milestones
 export interface IAboutJourneyItem {
   id?: string;
@@ -34,19 +62,6 @@ export interface IAboutJourneySection {
   title: IBilingualText;
   description: IBilingualText;
   items: IAboutJourneyItem[];
-}
-
-// Section 4: Impact in Numbers
-export interface IAboutStatItem {
-  id?: string;
-  number: string;
-  description: IBilingualText;
-}
-
-export interface IAboutImpactSection {
-  tagline: IBilingualText;
-  title: IBilingualText;
-  stats: IAboutStatItem[];
 }
 
 // Section 5: Our Leadership
@@ -90,59 +105,7 @@ export interface IAboutManagementSection {
   divisions: IAboutManagementDivision[];
 }
 
-// Section 7: Our Core Values
-export interface IAboutCoreValueItem {
-  id?: string;
-  number: string; // e.g. "01", "02"
-  icon: string;   // e.g. "Handshake", "Headphones", "Users", "Scale", "Lightbulb", "ShieldCheck"
-  title: IBilingualText;
-  description: IBilingualText;
-}
-
-export interface IAboutCoreValuesSection {
-  tagline: IBilingualText;
-  title: IBilingualText;
-  description: IBilingualText;
-  values: IAboutCoreValueItem[];
-}
-
-// Section 8: Our History & Ownership
-export interface IAboutHistoryItem {
-  id?: string;
-  number: string; // e.g. "01", "02"
-  icon: string;   // e.g. "History", "Building2"
-  title: IBilingualText;
-  description: IBilingualText;
-}
-
-export interface IAboutHistorySection {
-  tagline: IBilingualText;
-  title: IBilingualText;
-  description: IBilingualText;
-  items: IAboutHistoryItem[];
-}
-
-// Section 9: Our Purpose
-export interface IAboutObjectiveItem {
-  id?: string;
-  number: string; // e.g. "01", "02", "03"
-  icon: string;   // e.g. "Target", "HandHeart", "ShieldCheck"
-  title: IBilingualText;
-}
-
-export interface IAboutPurposeSection {
-  tagline: IBilingualText;
-  title: IBilingualText;
-  description: IBilingualText;
-  highlightTitle: IBilingualText;
-  highlightDescription: IBilingualText;
-  highlightIcon: string;
-  objectivesTagline: IBilingualText;
-  objectivesTitle: IBilingualText;
-  objectives: IAboutObjectiveItem[];
-}
-
-// Section 10: Call to Action Banner
+// Call to Action Banner
 export interface IAboutBannerSection {
   tagline: IBilingualText;
   title: IBilingualText;
@@ -156,13 +119,12 @@ export interface IAboutBannerSection {
 export interface ICmsAbout extends Document {
   headerSection: IAboutHeaderSection;
   heritageSection: IAboutHeritageSection;
+  visionSection: IAboutVisionSection;
+  missionSection: IAboutMissionSection;
+  valuesSection: IAboutValuesSection;
   journeySection: IAboutJourneySection;
-  impactSection: IAboutImpactSection;
   leadershipSection: IAboutLeadershipSection;
   managementSection: IAboutManagementSection;
-  coreValuesSection: IAboutCoreValuesSection;
-  historySection: IAboutHistorySection;
-  purposeSection: IAboutPurposeSection;
   bannerSection: IAboutBannerSection;
   updatedAt: Date;
   createdAt: Date;
@@ -205,6 +167,109 @@ const CmsAboutSchema = new Schema<ICmsAbout>(
       badgeYear: { type: String, default: '2017' },
       badgeText: { type: BilingualSchema, default: () => ({ en: 'Established', ar: 'سنة التأسيس' }) },
     },
+    visionSection: {
+      title: { type: BilingualSchema, default: () => ({ en: 'Our Vision', ar: 'رؤيتنا' }) },
+      points: [
+        {
+          id: { type: String, default: 'vision-pt-1' },
+          en: {
+            type: String,
+            default: 'To be the most trusted diversified group in Iraq and the region, known for quality, integrity and lasting partnerships.',
+          },
+          ar: {
+            type: String,
+            default: 'أن نكون المجموعة المتنوعة الأكثر ثقة في العراق والمنطقة، المعروفة بالجودة والنزاهة والشراكات الدائمة.',
+          },
+        },
+      ],
+    },
+    missionSection: {
+      title: { type: BilingualSchema, default: () => ({ en: 'Our Mission', ar: 'رسالتنا' }) },
+      points: [
+        {
+          id: { type: String, default: 'mission-pt-1' },
+          en: {
+            type: String,
+            default: 'To deliver reliable products, professional management and complete project solutions that improve healthcare and strengthen businesses, while creating long-term value for our clients, partners and community.',
+          },
+          ar: {
+            type: String,
+            default: 'تقديم منتجات موثوقة وإدارة احترافية وحلول مشاريع متكاملة تسهم في تحسين الرعاية الصحية وتعزيز الأعمال، مع خلق قيمة طويلة الأمد لعملائنا وشركائنا ومجتمعنا.',
+          },
+        },
+      ],
+    },
+    valuesSection: {
+      title: { type: BilingualSchema, default: () => ({ en: 'Our Values', ar: 'قيمنا' }) },
+      items: [
+        {
+          id: { type: String, default: 'val-item-1' },
+          value: { type: BilingualSchema, default: () => ({ en: 'Integrity', ar: 'النزاهة' }) },
+          description: {
+            type: BilingualSchema,
+            default: () => ({
+              en: 'We act honestly and transparently in every contract and relationship.',
+              ar: 'نتصرف بصدق وشفافية في كل عقد وعلاقة.',
+            }),
+          },
+        },
+        {
+          id: { type: String, default: 'val-item-2' },
+          value: { type: BilingualSchema, default: () => ({ en: 'Quality', ar: 'الجودة' }) },
+          description: {
+            type: BilingualSchema,
+            default: () => ({
+              en: 'We work only with certified products and proven standards.',
+              ar: 'نعمل فقط بمنتجات معتمدة ومعايير مثبتة.',
+            }),
+          },
+        },
+        {
+          id: { type: String, default: 'val-item-3' },
+          value: { type: BilingualSchema, default: () => ({ en: 'Partnership', ar: 'الشراكة' }) },
+          description: {
+            type: BilingualSchema,
+            default: () => ({
+              en: 'We treat our clients and partners as long-term allies.',
+              ar: 'نتعامل مع عملائنا وشركائنا كحلفاء على المدى الطويل.',
+            }),
+          },
+        },
+        {
+          id: { type: String, default: 'val-item-4' },
+          value: { type: BilingualSchema, default: () => ({ en: 'Commitment', ar: 'الالتزام' }) },
+          description: {
+            type: BilingualSchema,
+            default: () => ({
+              en: 'We deliver on time and keep our promises.',
+              ar: 'نلتزم بالمواعيد المحددة ونفي بوعودنا.',
+            }),
+          },
+        },
+        {
+          id: { type: String, default: 'val-item-5' },
+          value: { type: BilingualSchema, default: () => ({ en: 'Innovation', ar: 'الابتكار' }) },
+          description: {
+            type: BilingualSchema,
+            default: () => ({
+              en: "We look for better, smarter ways to solve our clients' problems.",
+              ar: 'نبحث عن طرق أفضل وأكثر ذكاءً لحل مشكلات عملائنا.',
+            }),
+          },
+        },
+        {
+          id: { type: String, default: 'val-item-6' },
+          value: { type: BilingualSchema, default: () => ({ en: 'Responsibility', ar: 'المسؤولية' }) },
+          description: {
+            type: BilingualSchema,
+            default: () => ({
+              en: 'We care about patients, communities and the environment.',
+              ar: 'نهتم بالمرضى والمجتمعات والبيئة.',
+            }),
+          },
+        },
+      ],
+    },
     journeySection: {
       tagline: { type: BilingualSchema, default: () => ({ en: 'OUR JOURNEY', ar: 'مسيرتنا' }) },
       title: { type: BilingualSchema, default: () => ({ en: 'Evolving Through Opportunity', ar: 'التطور من خلال الفرص' }) },
@@ -244,36 +309,6 @@ const CmsAboutSchema = new Schema<ICmsAbout>(
               en: 'Growing across specialized sectors and exploring opportunities through strategic partnerships.',
               ar: 'النمو عبر القطاعات المتخصصة واستكشاف الفرص من خلال الشراكات الاستراتيجية.',
             }),
-          },
-        },
-      ],
-    },
-    impactSection: {
-      tagline: { type: BilingualSchema, default: () => ({ en: 'OUR ACHIEVEMENTS', ar: 'إنجازاتنا' }) },
-      title: { type: BilingualSchema, default: () => ({ en: 'Our Impact in Numbers', ar: 'أثرنا بالأرقام' }) },
-      stats: [
-        {
-          id: { type: String, default: 'stat-1' },
-          number: { type: String, default: '20+' },
-          description: {
-            type: BilingualSchema,
-            default: () => ({ en: 'Years of Excellence', ar: 'سنوات من التميز' }),
-          },
-        },
-        {
-          id: { type: String, default: 'stat-2' },
-          number: { type: String, default: '500+' },
-          description: {
-            type: BilingualSchema,
-            default: () => ({ en: 'Satisfied Customers', ar: 'عميل راضٍ' }),
-          },
-        },
-        {
-          id: { type: String, default: 'stat-3' },
-          number: { type: String, default: '140+' },
-          description: {
-            type: BilingualSchema,
-            default: () => ({ en: 'Projects Delivered', ar: 'مشروع منجز' }),
           },
         },
       ],
@@ -397,178 +432,6 @@ const CmsAboutSchema = new Schema<ICmsAbout>(
               image: { type: String, default: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80' },
             },
           ],
-        },
-      ],
-    },
-    coreValuesSection: {
-      tagline: { type: BilingualSchema, default: () => ({ en: 'WHAT WE STAND FOR', ar: 'ما نمثله ونلتزم به' }) },
-      title: { type: BilingualSchema, default: () => ({ en: 'Our Core Values', ar: 'قيمنا الجوهرية' }) },
-      description: {
-        type: BilingualSchema,
-        default: () => ({
-          en: 'The principles that guide our decisions, shape our actions, and define the relationships we build with our clients, partners, and communities.',
-          ar: 'المبادئ التي توجه قراراتنا، وتشكل أفعالنا، وتحدد العلاقات التي نبنيها مع عملائنا وشركائنا ومجتمعاتنا.',
-        }),
-      },
-      values: [
-        {
-          id: { type: String, default: 'val-1' },
-          number: { type: String, default: '01' },
-          icon: { type: String, default: 'Handshake' },
-          title: { type: BilingualSchema, default: () => ({ en: 'Relationships', ar: 'العلاقات والشراكات' }) },
-          description: {
-            type: BilingualSchema,
-            default: () => ({
-              en: 'We build lasting relationships through trust, transparency, and a genuine commitment to understanding and supporting our clients.',
-              ar: 'نبني علاقات دائمة من خلال الثقة والشفافية والالتزام الحقيقي بفهم ودعم عملائنا.',
-            }),
-          },
-        },
-        {
-          id: { type: String, default: 'val-2' },
-          number: { type: String, default: '02' },
-          icon: { type: String, default: 'Headphones' },
-          title: { type: BilingualSchema, default: () => ({ en: 'Service', ar: 'الخدمة المتميزة' }) },
-          description: {
-            type: BilingualSchema,
-            default: () => ({
-              en: 'We strive to deliver responsive, reliable, and high-quality service that addresses our clients\' needs and exceeds expectations.',
-              ar: 'نسعى جاهدين لتقديم خدمة سريعة وموثوقة وعالية الجودة تلبي احتياجات عملائنا وتتجاوز التوقعات.',
-            }),
-          },
-        },
-        {
-          id: { type: String, default: 'val-3' },
-          number: { type: String, default: '03' },
-          icon: { type: String, default: 'Users' },
-          title: { type: BilingualSchema, default: () => ({ en: 'Partnership & Counsel', ar: 'الشراكة والمشورة' }) },
-          description: {
-            type: BilingualSchema,
-            default: () => ({
-              en: 'We work alongside our partners, offering thoughtful guidance, shared expertise, and collaborative solutions that create lasting value.',
-              ar: 'نعمل جنباً إلى جنب مع شركائنا، ونقدم توجيهاً مدروساً، وخبرات مشتركة، وحلولاً تعاونية تخلق قيمة دائمة.',
-            }),
-          },
-        },
-        {
-          id: { type: String, default: 'val-4' },
-          number: { type: String, default: '04' },
-          icon: { type: String, default: 'Scale' },
-          title: { type: BilingualSchema, default: () => ({ en: 'Diversity', ar: 'التنوع والشمولية' }) },
-          description: {
-            type: BilingualSchema,
-            default: () => ({
-              en: 'We value diverse perspectives, experiences, and ideas, recognizing that inclusion strengthens our teams and drives better outcomes.',
-              ar: 'نقدر وجهات النظر والخبرات والأفكار المتنوعة، مدركين أن الشمولية تقوي فرقنا وتحقق نتائج أفضل.',
-            }),
-          },
-        },
-        {
-          id: { type: String, default: 'val-5' },
-          number: { type: String, default: '05' },
-          icon: { type: String, default: 'Lightbulb' },
-          title: { type: BilingualSchema, default: () => ({ en: 'Opportunity', ar: 'الفرص والابتكار' }) },
-          description: {
-            type: BilingualSchema,
-            default: () => ({
-              en: 'We identify opportunities for progress and growth, helping businesses and people turn promising ideas into meaningful results.',
-              ar: 'نحدد فرص التقدم والنمو، ونساعد الشركات والأفراد على تحويل الأفكار الواعدة إلى نتائج ذات مغزى.',
-            }),
-          },
-        },
-        {
-          id: { type: String, default: 'val-6' },
-          number: { type: String, default: '06' },
-          icon: { type: String, default: 'ShieldCheck' },
-          title: { type: BilingualSchema, default: () => ({ en: 'Authenticity', ar: 'المصداقية والأصالة' }) },
-          description: {
-            type: BilingualSchema,
-            default: () => ({
-              en: 'We act with integrity, remain true to our commitments, and build trust through honest communication and responsible decisions.',
-              ar: 'نتصرف بنزاهة، ونبقى أوفياء لالتزاماتنا، ونبني الثقة من خلال التواصل الصادق والقرارات المسؤولة.',
-            }),
-          },
-        },
-      ],
-    },
-    historySection: {
-      tagline: { type: BilingualSchema, default: () => ({ en: 'OUR BACKGROUND', ar: 'خلفيتنا وتاريخنا' }) },
-      title: { type: BilingualSchema, default: () => ({ en: 'Our History & Ownership', ar: 'تاريخنا وهيكلية الملكية' }) },
-      description: {
-        type: BilingualSchema,
-        default: () => ({
-          en: 'Discover the foundations of our business, the expertise behind our journey, and the framework that supports our continued growth.',
-          ar: 'اكتشف أسس أعمالنا، والخبرة الكامنة وراء مسيرتنا، والإطار الذي يدعم نمونا المستمر.',
-        }),
-      },
-      items: [
-        {
-          id: { type: String, default: 'hist-1' },
-          number: { type: String, default: '01' },
-          icon: { type: String, default: 'History' },
-          title: { type: BilingualSchema, default: () => ({ en: 'Brief History', ar: 'نبذة تاريخية' }) },
-          description: {
-            type: BilingualSchema,
-            default: () => ({
-              en: 'Salama was established in 2020, with its headquarters in Baghdad, Iraq. The company specializes in administrative services and investment consultancy across insurance, healthcare, healthcare management, industry, construction, infrastructure, investment, and agriculture. Salama serves as a bridge between businesses and stakeholders, helping facilitate collaboration and achieve efficient, sustainable, and successful outcomes. In its early years, the company established partnerships with several major local and international businesses.',
-              ar: 'تأسست سلامة في عام 2020، ومقرها الرئيسي في بغداد، العراق. وتتخصص الشركة في الخدمات الإدارية والاستشارات الاستثمارية عبر التأمين والرعاية الصحية وإدارة الرعاية الصحية والصناعة والبناء والبنية التحتية والاستثمار والزراعة. وتعمل سلامة كجسر بين الشركات وأصحاب المصلحة، مما يساعد على تسهيل التعاون وتحقيق نتائج فعالة ومستدامة وناجحة.',
-            }),
-          },
-        },
-        {
-          id: { type: String, default: 'hist-2' },
-          number: { type: String, default: '02' },
-          icon: { type: String, default: 'Building2' },
-          title: { type: BilingualSchema, default: () => ({ en: 'Shareholding Structure', ar: 'هيكلية المساهمة والملكية' }) },
-          description: {
-            type: BilingualSchema,
-            default: () => ({
-              en: 'Salama\'s shareholding structure outlines the ownership framework behind the company and the interests represented in its business. For an accurate overview of shareholders, ownership percentages, and governance arrangements, refer to the company\'s official corporate documentation.',
-              ar: 'تحدد هيكلية المساهمة في سلامة إطار الملكية وراء الشركة والمصالح الممثلة في أعمالها. للحصول على نظرة دقيقة على المساهمين ونسب الملكية وترتيبات الحوكمة، يرجى الرجوع إلى الوثائق الرسمية للشركة.',
-            }),
-          },
-        },
-      ],
-    },
-    purposeSection: {
-      tagline: { type: BilingualSchema, default: () => ({ en: 'OUR PURPOSE', ar: 'هدفنا وغايتنا' }) },
-      title: { type: BilingualSchema, default: () => ({ en: 'Driving Progress Through Clear Objectives', ar: 'دفع عجلة التقدم من خلال أهداف واضحة' }) },
-      description: {
-        type: BilingualSchema,
-        default: () => ({
-          en: 'We partner with like-minded organizations to promote sustainability and develop practical solutions. By collaborating with communities, government bodies, and businesses, we bring together expertise, resources, and influence to create positive change, strengthen stakeholder relationships, and uphold ethical business practices.',
-          ar: 'نحن نتشارك مع المنظمات ذات التفكير المماثل لتعزيز الاستدامة وتطوير حلول عملية. من خلال التعاون مع المجتمعات والهيئات الحكومية والشركات، نجمع بين الخبرة والموارد والتأثير لإحداث تغيير إيجابي وتعزيز علاقات أصحاب المصلحة ودعم ممارسات الأعمال الأخلاقية.',
-        }),
-      },
-      highlightTitle: { type: BilingualSchema, default: () => ({ en: 'Committed to Shared Progress', ar: 'ملتزمون بالتقدم المشترك' }) },
-      highlightDescription: {
-        type: BilingualSchema,
-        default: () => ({
-          en: 'We believe meaningful results come from responsible management, community engagement, and trusted client partnerships.',
-          ar: 'نحن نؤمن بأن النتائج ذات المغزى تأتي من الإدارة المسؤولة، والمشاركة المجتمعية، والشراكات الموثوقة مع العملاء.',
-        }),
-      },
-      highlightIcon: { type: String, default: 'Heart' },
-      objectivesTagline: { type: BilingualSchema, default: () => ({ en: 'OUR PRIORITIES', ar: 'أولوياتنا' }) },
-      objectivesTitle: { type: BilingualSchema, default: () => ({ en: 'Our Objectives', ar: 'أهدافنا' }) },
-      objectives: [
-        {
-          id: { type: String, default: 'obj-1' },
-          number: { type: String, default: '01' },
-          icon: { type: String, default: 'Target' },
-          title: { type: BilingualSchema, default: () => ({ en: 'Effective Project Management', ar: 'إدارة المشاريع الفعالة' }) },
-        },
-        {
-          id: { type: String, default: 'obj-2' },
-          number: { type: String, default: '02' },
-          icon: { type: String, default: 'HandHeart' },
-          title: { type: BilingualSchema, default: () => ({ en: 'Contributing to Community Service', ar: 'المساهمة في خدمة المجتمع' }) },
-        },
-        {
-          id: { type: String, default: 'obj-3' },
-          number: { type: String, default: '03' },
-          icon: { type: String, default: 'ShieldCheck' },
-          title: { type: BilingualSchema, default: () => ({ en: 'Becoming a Trusted Partner for Our Clients', ar: 'أن نصبح شريكاً موثوقاً لعملائنا' }) },
         },
       ],
     },

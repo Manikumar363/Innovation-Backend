@@ -82,6 +82,12 @@ export const defaultCmsContactData = {
       en: 'Sunday to Thursday, 9:00 AM to 5:00 PM (Baghdad time)',
       ar: 'من الأحد إلى الخميس، 9:00 صباحاً حتى 5:00 مساءً (توقيت بغداد)',
     },
+    workingHoursList: [
+      {
+        en: 'Sunday to Thursday, 9:00 AM to 5:00 PM (Baghdad time)',
+        ar: 'من الأحد إلى الخميس، 9:00 صباحاً حتى 5:00 مساءً (توقيت بغداد)',
+      },
+    ],
     workingHoursNotes: {
       en: '[Owner to confirm. Suggested: Sunday to Thursday, 9:00 AM to 5:00 PM (Baghdad time).]',
       ar: '[بانتظار تأكيد المالك. المقترح: من الأحد إلى الخميس، 9:00 صباحاً إلى 5:00 مساءً (توقيت بغداد).]',
@@ -174,6 +180,16 @@ export const getCmsContact = async (_req: Request, res: Response): Promise<void>
           contactDoc.corporateOfficeSection.workingHoursValue = defaultCmsContactData.corporateOfficeSection.workingHoursValue;
           modified = true;
         }
+        if (
+          !Array.isArray(contactDoc.corporateOfficeSection.workingHoursList) ||
+          contactDoc.corporateOfficeSection.workingHoursList.length === 0
+        ) {
+          contactDoc.corporateOfficeSection.workingHoursList = [
+            contactDoc.corporateOfficeSection.workingHoursValue ||
+              defaultCmsContactData.corporateOfficeSection.workingHoursValue,
+          ];
+          modified = true;
+        }
         if (!contactDoc.corporateOfficeSection.workingHoursNotes || !contactDoc.corporateOfficeSection.workingHoursNotes.en) {
           contactDoc.corporateOfficeSection.workingHoursNotes = defaultCmsContactData.corporateOfficeSection.workingHoursNotes;
           modified = true;
@@ -257,9 +273,30 @@ export const updateCmsContact = async (req: Request, res: Response): Promise<voi
         };
       }
       if (updateData.corporateOfficeSection) {
+        const incomingSection = { ...updateData.corporateOfficeSection };
+        if (Array.isArray(incomingSection.workingHoursList)) {
+          const normalizedHours = incomingSection.workingHoursList
+            .map((item: any) => ({
+              en: typeof item?.en === 'string' ? item.en : typeof item === 'string' ? item : '',
+              ar: typeof item?.ar === 'string' ? item.ar : '',
+            }));
+          incomingSection.workingHoursList = normalizedHours;
+          if (normalizedHours.length > 0) {
+            incomingSection.workingHoursValue = normalizedHours[0];
+          }
+        } else if (incomingSection.workingHoursValue) {
+          const whVal = incomingSection.workingHoursValue;
+          incomingSection.workingHoursList = [
+            {
+              en: typeof whVal?.en === 'string' ? whVal.en : '',
+              ar: typeof whVal?.ar === 'string' ? whVal.ar : '',
+            },
+          ];
+        }
+
         contactDoc.corporateOfficeSection = {
           ...contactDoc.corporateOfficeSection,
-          ...updateData.corporateOfficeSection,
+          ...incomingSection,
         };
 
         // If locations were provided, sync primary location to top-level fields
