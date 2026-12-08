@@ -305,8 +305,12 @@ export const updateCmsContact = async (req: Request, res: Response): Promise<voi
           const primary = locs.find((l: any) => l.isPrimary) || locs[0];
           if (primary) {
             if (primary.label) contactDoc.corporateOfficeSection.addressLabel = primary.label;
-            if (primary.name || primary.addressLine1) {
-              contactDoc.corporateOfficeSection.addressLine1 = primary.name || primary.addressLine1;
+            const resolvedLine1 =
+              primary.addressLine1 && (primary.addressLine1.en || primary.addressLine1.ar)
+                ? primary.addressLine1
+                : primary.name;
+            if (resolvedLine1) {
+              contactDoc.corporateOfficeSection.addressLine1 = resolvedLine1;
             }
             if (primary.addressLine2) contactDoc.corporateOfficeSection.addressLine2 = primary.addressLine2;
             if (primary.cityCountry) contactDoc.corporateOfficeSection.addressCityCountry = primary.cityCountry;
@@ -357,8 +361,12 @@ export const updateContactLocations = async (req: Request, res: Response): Promi
       const primary = locationsArray.find((l: any) => l.isPrimary) || locationsArray[0];
       if (primary) {
         if (primary.label) contactDoc.corporateOfficeSection.addressLabel = primary.label;
-        if (primary.name || primary.addressLine1) {
-          contactDoc.corporateOfficeSection.addressLine1 = primary.name || primary.addressLine1;
+        const resolvedLine1 =
+          primary.addressLine1 && (primary.addressLine1.en || primary.addressLine1.ar)
+            ? primary.addressLine1
+            : primary.name;
+        if (resolvedLine1) {
+          contactDoc.corporateOfficeSection.addressLine1 = resolvedLine1;
         }
         if (primary.addressLine2) contactDoc.corporateOfficeSection.addressLine2 = primary.addressLine2;
         if (primary.cityCountry) contactDoc.corporateOfficeSection.addressCityCountry = primary.cityCountry;
