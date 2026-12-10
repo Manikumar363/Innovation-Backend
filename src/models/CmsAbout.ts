@@ -70,11 +70,11 @@ export interface IAboutLeaderItem {
   name: IBilingualText;
   role: IBilingualText;
   image: string;
+  points: IAboutPointItem[];
 }
 
 export interface IAboutLeadershipSection {
   tagline: IBilingualText;
-  points: IAboutPointItem[];
   leaders: IAboutLeaderItem[];
 }
 
@@ -315,46 +315,51 @@ const CmsAboutSchema = new Schema<ICmsAbout>(
     },
     leadershipSection: {
       tagline: { type: BilingualSchema, default: () => ({ en: 'OUR LEADERSHIP', ar: 'قيادتنا' }) },
-      points: [
-        {
-          id: { type: String, default: 'lead-pt-1' },
-          en: { type: String, default: 'Businessman and expert' },
-          ar: { type: String, default: 'رجل أعمال وخبير' },
-        },
-        {
-          id: { type: String, default: 'lead-pt-2' },
-          en: {
-            type: String,
-            default: 'Bachelor of Science in Mathematics, University of Baghdad, graduating among the top students in 2006',
+      leaders: {
+        type: [
+          {
+            id: { type: String, default: 'leader-1' },
+            name: { type: BilingualSchema, default: () => ({ en: 'Dr. Ahmed Dhahir', ar: 'د. أحمد ظاهر' }) },
+            role: { type: BilingualSchema, default: () => ({ en: 'Founder & CEO', ar: 'المؤسس والرئيس التنفيذي' }) },
+            image: {
+              type: String,
+              default: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80',
+            },
+            points: [
+              {
+                id: { type: String, default: '' },
+                en: { type: String, default: '' },
+                ar: { type: String, default: '' },
+              },
+            ],
           },
-          ar: {
-            type: String,
-            default: 'بكالوريوس علوم في الرياضيات، جامعة بغداد، متخرج ضمن الطلبة الأوائل عام 2006',
+        ],
+        default: () => [
+          {
+            id: 'leader-1',
+            name: { en: 'Dr. Ahmed Dhahir', ar: 'د. أحمد ظاهر' },
+            role: { en: 'Founder & CEO', ar: 'المؤسس والرئيس التنفيذي' },
+            image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80',
+            points: [
+              {
+                id: 'lead-pt-1',
+                en: 'Businessman and expert',
+                ar: 'رجل أعمال وخبير',
+              },
+              {
+                id: 'lead-pt-2',
+                en: 'Bachelor of Science in Mathematics, University of Baghdad, graduating among the top students in 2006',
+                ar: 'بكالوريوس علوم في الرياضيات، جامعة بغداد، متخرج ضمن الطلبة الأوائل عام 2006',
+              },
+              {
+                id: 'lead-pt-3',
+                en: 'Professional Doctorate in Insurance and Medical and Professional Malpractice',
+                ar: 'دكتوراه مهنية في التأمين والأخطاء الطبية والمهنية',
+              },
+            ],
           },
-        },
-        {
-          id: { type: String, default: 'lead-pt-3' },
-          en: {
-            type: String,
-            default: 'Professional Doctorate in Insurance and Medical and Professional Malpractice',
-          },
-          ar: {
-            type: String,
-            default: 'دكتوراه مهنية في التأمين والأخطاء الطبية والمهنية',
-          },
-        },
-      ],
-      leaders: [
-        {
-          id: { type: String, default: 'leader-1' },
-          name: { type: BilingualSchema, default: () => ({ en: 'Dr. Ahmed Dhahir', ar: 'د. أحمد ظاهر' }) },
-          role: { type: BilingualSchema, default: () => ({ en: 'Founder & CEO', ar: 'المؤسس والرئيس التنفيذي' }) },
-          image: {
-            type: String,
-            default: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80',
-          },
-        },
-      ],
+        ],
+      },
     },
     managementSection: {
       tagline: { type: BilingualSchema, default: () => ({ en: 'OUR LEADERSHIP & MANAGEMENT', ar: 'فريق الإدارة والقيادة' }) },
