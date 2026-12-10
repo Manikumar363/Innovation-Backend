@@ -74,8 +74,7 @@ export interface IAboutLeaderItem {
 
 export interface IAboutLeadershipSection {
   tagline: IBilingualText;
-  title: IBilingualText;
-  description: IBilingualText;
+  points: IAboutPointItem[];
   leaders: IAboutLeaderItem[];
 }
 
@@ -84,6 +83,7 @@ export interface IAboutManagementMember {
   id?: string;
   name: IBilingualText;
   role: IBilingualText;
+  specification?: IBilingualText;
   image: string;
 }
 
@@ -315,14 +315,35 @@ const CmsAboutSchema = new Schema<ICmsAbout>(
     },
     leadershipSection: {
       tagline: { type: BilingualSchema, default: () => ({ en: 'OUR LEADERSHIP', ar: 'قيادتنا' }) },
-      title: { type: BilingualSchema, default: () => ({ en: 'The People Behind Our Progress', ar: 'الأشخاص وراء تقدمنا' }) },
-      description: {
-        type: BilingualSchema,
-        default: () => ({
-          en: 'Meet the leadership and teams working together to deliver quality, innovation, and lasting value across our group.',
-          ar: 'تعرف على القيادة وفرق العمل التي تعمل معاً لتقديم الجودة والابتكار وقيمة دائمة عبر مجموعتنا.',
-        }),
-      },
+      points: [
+        {
+          id: { type: String, default: 'lead-pt-1' },
+          en: { type: String, default: 'Businessman and expert' },
+          ar: { type: String, default: 'رجل أعمال وخبير' },
+        },
+        {
+          id: { type: String, default: 'lead-pt-2' },
+          en: {
+            type: String,
+            default: 'Bachelor of Science in Mathematics, University of Baghdad, graduating among the top students in 2006',
+          },
+          ar: {
+            type: String,
+            default: 'بكالوريوس علوم في الرياضيات، جامعة بغداد، متخرج ضمن الطلبة الأوائل عام 2006',
+          },
+        },
+        {
+          id: { type: String, default: 'lead-pt-3' },
+          en: {
+            type: String,
+            default: 'Professional Doctorate in Insurance and Medical and Professional Malpractice',
+          },
+          ar: {
+            type: String,
+            default: 'دكتوراه مهنية في التأمين والأخطاء الطبية والمهنية',
+          },
+        },
+      ],
       leaders: [
         {
           id: { type: String, default: 'leader-1' },
@@ -365,12 +386,14 @@ const CmsAboutSchema = new Schema<ICmsAbout>(
               id: { type: String, default: 'member-1-1' },
               name: { type: BilingualSchema, default: () => ({ en: 'Management Member 1', ar: 'عضو الإدارة 1' }) },
               role: { type: BilingualSchema, default: () => ({ en: 'General Manager', ar: 'المدير العام' }) },
+              specification: { type: BilingualSchema, default: () => ({ en: '', ar: '' }) },
               image: { type: String, default: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80' },
             },
             {
               id: { type: String, default: 'member-1-2' },
               name: { type: BilingualSchema, default: () => ({ en: 'Management Member 2', ar: 'عضو الإدارة 2' }) },
               role: { type: BilingualSchema, default: () => ({ en: 'Operations Manager', ar: 'مدير العمليات' }) },
+              specification: { type: BilingualSchema, default: () => ({ en: '', ar: '' }) },
               image: { type: String, default: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80' },
             },
           ],
@@ -394,12 +417,14 @@ const CmsAboutSchema = new Schema<ICmsAbout>(
               id: { type: String, default: 'member-2-1' },
               name: { type: BilingualSchema, default: () => ({ en: 'Management Member 1', ar: 'عضو الإدارة 1' }) },
               role: { type: BilingualSchema, default: () => ({ en: 'General Manager', ar: 'المدير العام' }) },
+              specification: { type: BilingualSchema, default: () => ({ en: '', ar: '' }) },
               image: { type: String, default: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80' },
             },
             {
               id: { type: String, default: 'member-2-2' },
               name: { type: BilingualSchema, default: () => ({ en: 'Management Member 2', ar: 'عضو الإدارة 2' }) },
               role: { type: BilingualSchema, default: () => ({ en: 'Operations Manager', ar: 'مدير العمليات' }) },
+              specification: { type: BilingualSchema, default: () => ({ en: '', ar: '' }) },
               image: { type: String, default: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80' },
             },
           ],
@@ -423,12 +448,14 @@ const CmsAboutSchema = new Schema<ICmsAbout>(
               id: { type: String, default: 'member-3-1' },
               name: { type: BilingualSchema, default: () => ({ en: 'Management Member 1', ar: 'عضو الإدارة 1' }) },
               role: { type: BilingualSchema, default: () => ({ en: 'General Manager', ar: 'المدير العام' }) },
+              specification: { type: BilingualSchema, default: () => ({ en: '', ar: '' }) },
               image: { type: String, default: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80' },
             },
             {
               id: { type: String, default: 'member-3-2' },
               name: { type: BilingualSchema, default: () => ({ en: 'Management Member 2', ar: 'عضو الإدارة 2' }) },
               role: { type: BilingualSchema, default: () => ({ en: 'Operations Manager', ar: 'مدير العمليات' }) },
+              specification: { type: BilingualSchema, default: () => ({ en: '', ar: '' }) },
               image: { type: String, default: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80' },
             },
           ],

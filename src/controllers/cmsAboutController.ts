@@ -160,14 +160,23 @@ export const defaultCmsAboutData = {
       en: 'OUR LEADERSHIP',
       ar: 'قيادتنا',
     },
-    title: {
-      en: 'The People Behind Our Progress',
-      ar: 'الأشخاص وراء تقدمنا',
-    },
-    description: {
-      en: 'Meet the leadership and teams working together to deliver quality, innovation, and lasting value across our group.',
-      ar: 'تعرف على القيادة وفرق العمل التي تعمل معاً لتقديم الجودة والابتكار وقيمة دائمة عبر مجموعتنا.',
-    },
+    points: [
+      {
+        id: 'lead-pt-1',
+        en: 'Businessman and expert',
+        ar: 'رجل أعمال وخبير',
+      },
+      {
+        id: 'lead-pt-2',
+        en: 'Bachelor of Science in Mathematics, University of Baghdad, graduating among the top students in 2006',
+        ar: 'بكالوريوس علوم في الرياضيات، جامعة بغداد، متخرج ضمن الطلبة الأوائل عام 2006',
+      },
+      {
+        id: 'lead-pt-3',
+        en: 'Professional Doctorate in Insurance and Medical and Professional Malpractice',
+        ar: 'دكتوراه مهنية في التأمين والأخطاء الطبية والمهنية',
+      },
+    ],
     leaders: [
       {
         id: 'leader-1',
@@ -220,12 +229,14 @@ export const defaultCmsAboutData = {
             id: 'member-1-1',
             name: { en: 'Management Member 1', ar: 'عضو الإدارة 1' },
             role: { en: 'General Manager', ar: 'المدير العام' },
+            specification: { en: '', ar: '' },
             image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
           },
           {
             id: 'member-1-2',
             name: { en: 'Management Member 2', ar: 'عضو الإدارة 2' },
             role: { en: 'Operations Manager', ar: 'مدير العمليات' },
+            specification: { en: '', ar: '' },
             image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
           },
         ],
@@ -252,12 +263,14 @@ export const defaultCmsAboutData = {
             id: 'member-2-1',
             name: { en: 'Management Member 1', ar: 'عضو الإدارة 1' },
             role: { en: 'General Manager', ar: 'المدير العام' },
+            specification: { en: '', ar: '' },
             image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
           },
           {
             id: 'member-2-2',
             name: { en: 'Management Member 2', ar: 'عضو الإدارة 2' },
             role: { en: 'Operations Manager', ar: 'مدير العمليات' },
+            specification: { en: '', ar: '' },
             image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
           },
         ],
@@ -284,12 +297,14 @@ export const defaultCmsAboutData = {
             id: 'member-3-1',
             name: { en: 'Management Member 1', ar: 'عضو الإدارة 1' },
             role: { en: 'General Manager', ar: 'المدير العام' },
+            specification: { en: '', ar: '' },
             image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
           },
           {
             id: 'member-3-2',
             name: { en: 'Management Member 2', ar: 'عضو الإدارة 2' },
             role: { en: 'Operations Manager', ar: 'مدير العمليات' },
+            specification: { en: '', ar: '' },
             image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
           },
         ],
@@ -350,10 +365,50 @@ export const getCmsAbout = async (_req: Request, res: Response, next: NextFuncti
       if (!data.leadershipSection || !data.leadershipSection.leaders || data.leadershipSection.leaders.length === 0) {
         merged.leadershipSection = defaultCmsAboutData.leadershipSection;
         modified = true;
+      } else {
+        const ls: any = { ...data.leadershipSection };
+        let lsModified = false;
+        if (!Array.isArray(ls.points) || ls.points.length === 0) {
+          ls.points = defaultCmsAboutData.leadershipSection.points;
+          lsModified = true;
+        }
+        if (ls.title !== undefined) {
+          delete ls.title;
+          lsModified = true;
+        }
+        if (ls.description !== undefined) {
+          delete ls.description;
+          lsModified = true;
+        }
+        if (lsModified) {
+          merged.leadershipSection = ls;
+          modified = true;
+        }
       }
       if (!data.managementSection || !data.managementSection.divisions || data.managementSection.divisions.length === 0) {
         merged.managementSection = defaultCmsAboutData.managementSection;
         modified = true;
+      } else {
+        let divChanged = false;
+        const normalizedDivisions = data.managementSection.divisions.map((div: any) => ({
+          ...div,
+          members: Array.isArray(div.members)
+            ? div.members.map((m: any) => {
+                if (m.specification === undefined) {
+                  divChanged = true;
+                  return { ...m, specification: { en: '', ar: '' } };
+                }
+                return m;
+              })
+            : [],
+        }));
+        if (divChanged) {
+          merged.managementSection = {
+            ...data.managementSection,
+            divisions: normalizedDivisions,
+          };
+          modified = true;
+        }
       }
       if (!data.bannerSection || !data.bannerSection.title?.en) {
         merged.bannerSection = defaultCmsAboutData.bannerSection;
@@ -394,6 +449,10 @@ export const updateCmsAbout = async (req: Request, res: Response, next: NextFunc
     delete payload.coreValuesSection;
     delete payload.historySection;
     delete payload.purposeSection;
+    if (payload.leadershipSection && typeof payload.leadershipSection === 'object') {
+      const { title: _t, description: _d, ...restLeadership } = payload.leadershipSection;
+      payload.leadershipSection = restLeadership;
+    }
 
     const updated = await CmsAbout.findOneAndUpdate(
       {},
