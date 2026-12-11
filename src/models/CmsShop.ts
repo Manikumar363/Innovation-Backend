@@ -33,11 +33,14 @@ export interface IShopProduct {
   countryOfOrigin?: string;
   certifications?: string[];
   productType?: string;
+  pricingType?: string;
   priceUsd?: string;
+  manufacturer?: string;
   verificationRequired?: boolean;
   isPharmaceutical?: boolean;
   mohRegistrationNo?: string;
   genericName?: string;
+  dosageForm?: string;
   dosageFormStrength?: string;
   warranty?: string;
   division?: string;
@@ -99,12 +102,15 @@ const ShopProductSchema = new Schema(
     category: { type: String, default: '' },
     countryOfOrigin: { type: String, default: '' },
     certifications: { type: [String], default: [] },
-    productType: { type: String, default: 'Quote Only' },
+    productType: { type: String, default: '' },
+    pricingType: { type: String, default: 'Quote Only' },
     priceUsd: { type: String, default: '' },
+    manufacturer: { type: String, default: '' },
     verificationRequired: { type: Boolean, default: false },
     isPharmaceutical: { type: Boolean, default: false },
     mohRegistrationNo: { type: String, default: '' },
     genericName: { type: String, default: '' },
+    dosageForm: { type: String, default: '' },
     dosageFormStrength: { type: String, default: '' },
     warranty: { type: String, default: '' },
     division: { type: String, default: '' },

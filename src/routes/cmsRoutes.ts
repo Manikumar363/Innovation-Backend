@@ -16,6 +16,7 @@ import {
   getCmsShop,
   updateCmsShop,
   filterCmsShop,
+  getShopFilters,
   getShopDivisions,
   createShopProduct,
   updateShopProductById,
@@ -188,6 +189,7 @@ const excelUpload = multer({
 router.get('/shop', getCmsShop);
 router.put('/shop', updateCmsShop);
 router.post('/shop', updateCmsShop);
+router.get('/shop/filters', getShopFilters);
 router.get('/shop/filter', filterCmsShop);
 router.post('/shop/filter', filterCmsShop);
 router.get('/shop/divisions', getShopDivisions);

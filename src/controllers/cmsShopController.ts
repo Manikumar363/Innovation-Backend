@@ -61,12 +61,15 @@ export const defaultCmsShopData = {
         category: 'Medical Equipment',
         countryOfOrigin: 'Germany',
         certifications: ['CE', 'FDA', 'ISO'],
-        productType: 'Quote Only',
+        productType: 'Medical device',
+        pricingType: 'Quote Only',
         priceUsd: '',
+        manufacturer: 'MedTech',
         verificationRequired: true,
         isPharmaceutical: false,
         mohRegistrationNo: '',
         genericName: '',
+        dosageForm: '',
         dosageFormStrength: '',
         warranty: '2 Years Manufacturer Warranty & 24/7 Technical Support',
         division: 'Medics Innovator',
@@ -114,12 +117,15 @@ export const defaultCmsShopData = {
         category: 'Medical Equipment',
         countryOfOrigin: 'Japan',
         certifications: ['CE', 'ISO'],
-        productType: 'Quote Only',
+        productType: 'Medical device',
+        pricingType: 'Quote Only',
         priceUsd: '',
+        manufacturer: 'SonoCare',
         verificationRequired: true,
         isPharmaceutical: false,
         mohRegistrationNo: '',
         genericName: '',
+        dosageForm: '',
         dosageFormStrength: '',
         warranty: '3 Years On-site Warranty & Calibration Included',
         division: 'Medics Innovator',
@@ -167,12 +173,15 @@ export const defaultCmsShopData = {
         category: 'Healthcare Solutions',
         countryOfOrigin: 'USA',
         certifications: ['CE', 'FDA'],
-        productType: 'Quote Only',
+        productType: 'Medical device',
+        pricingType: 'Quote Only',
         priceUsd: '',
+        manufacturer: 'CareFlow',
         verificationRequired: true,
         isPharmaceutical: false,
         mohRegistrationNo: '',
         genericName: '',
+        dosageForm: '',
         dosageFormStrength: '',
         warranty: '2 Years Standard Warranty',
         division: 'Medics Innovator',
@@ -226,6 +235,51 @@ const isMeaningfulPharmaValue = (val: unknown): boolean => {
   return Boolean(s && !/^(n\/?a|none|null|-+)$/i.test(s));
 };
 
+const isLegacyPricingTypeValue = (val: unknown): boolean => {
+  const norm = normalizeFilterToken(String(val || ''));
+  return norm === 'quote only' || norm === 'fixed price';
+};
+
+const inferDefaultProductType = (raw: Partial<IShopProduct>): string => {
+  const hasMeaningfulDosage = isMeaningfulPharmaValue(raw?.dosageForm || raw?.dosageFormStrength);
+  const cats = parseStringList(raw?.categories);
+  if (raw?.category) cats.push(String(raw.category));
+  const hasPharmaCategory = cats.some((c) => /pharma/i.test(c));
+
+  if (hasMeaningfulDosage || hasPharmaCategory || computeIsPharmaceutical(raw)) {
+    return 'Medicine';
+  }
+  const textHints = [raw?.division, ...cats].filter(Boolean).join(' ');
+  if (/suppl/i.test(textHints)) {
+    return 'Supplies';
+  }
+  return 'Medical device';
+};
+
+const resolvePricingType = (raw: Partial<IShopProduct>): string => {
+  const explicitPricing = String(raw?.pricingType || '').trim();
+  if (explicitPricing) return explicitPricing;
+  const legacyType = String(raw?.productType || '').trim();
+  if (isLegacyPricingTypeValue(legacyType)) return legacyType;
+  return 'Quote Only';
+};
+
+const resolveCatalogProductType = (raw: Partial<IShopProduct>): string => {
+  const currentType = String(raw?.productType || '').trim();
+  if (currentType && !isLegacyPricingTypeValue(currentType)) {
+    return currentType;
+  }
+  return inferDefaultProductType(raw);
+};
+
+export const getProductManufacturer = (prod: Partial<IShopProduct>): string =>
+  String(prod?.manufacturer || prod?.brand?.en || prod?.brand?.ar || '').trim();
+
+export const getProductDosageForm = (prod: Partial<IShopProduct>): string => {
+  const raw = String(prod?.dosageForm || prod?.dosageFormStrength || '').trim();
+  return isMeaningfulPharmaValue(raw) ? raw : '';
+};
+
 export const computeIsPharmaceutical = (raw: Partial<IShopProduct>): boolean => {
   if (
     raw?.isPharmaceutical !== undefined &&
@@ -237,120 +291,209 @@ export const computeIsPharmaceutical = (raw: Partial<IShopProduct>): boolean => 
   const hasPharmaDetails =
     isMeaningfulPharmaValue(raw?.mohRegistrationNo) ||
     isMeaningfulPharmaValue(raw?.genericName) ||
-    isMeaningfulPharmaValue(raw?.dosageFormStrength);
+    isMeaningfulPharmaValue(raw?.dosageForm || raw?.dosageFormStrength);
   const cats = parseStringList(raw?.categories);
   if (raw?.category) cats.push(String(raw.category));
   const hasPharmaCategory = cats.some((c) => /pharma/i.test(c));
-  return hasPharmaDetails || hasPharmaCategory;
+  const isMedicineType = normalizeFilterToken(String(raw?.productType || '')) === 'medicine';
+  return hasPharmaDetails || hasPharmaCategory || isMedicineType;
 };
 
 const serializeShopProduct = (prod: any): IShopProduct => {
   const plain = typeof prod?.toObject === 'function' ? prod.toObject() : { ...(prod || {}) };
+  const productType = resolveCatalogProductType(plain);
+  const pricingType = resolvePricingType(plain);
+  const manufacturer = getProductManufacturer(plain);
+  const dosageForm = getProductDosageForm(plain);
   return {
     ...plain,
-    isPharmaceutical: computeIsPharmaceutical(plain),
+    productType,
+    pricingType,
+    manufacturer,
+    dosageForm,
+    isPharmaceutical: computeIsPharmaceutical({ ...plain, productType }),
   };
 };
 
-export const extractShopDivisions = (products: IShopProduct[] = []) => {
-  const map = new Map<string, { division: string; count: number }>();
+export interface IShopFilterOption {
+  value: string;
+  label: string;
+  labelAr?: string;
+  count: number;
+}
+
+const buildFilterOptionList = (
+  products: IShopProduct[],
+  extractValues: (prod: IShopProduct) => Array<{ value: string; labelAr?: string }>
+): IShopFilterOption[] => {
+  const map = new Map<string, IShopFilterOption>();
   for (const prod of products) {
-    const div = String(prod?.division || '').trim();
-    if (!div) continue;
-    const key = normalizeFilterToken(div);
-    if (!map.has(key)) {
-      map.set(key, { division: div, count: 0 });
+    const seenForProduct = new Set<string>();
+    for (const item of extractValues(prod)) {
+      const value = String(item.value || '').trim();
+      if (!value) continue;
+      const key = normalizeFilterToken(value);
+      if (!key || seenForProduct.has(key)) continue;
+      seenForProduct.add(key);
+      if (!map.has(key)) {
+        map.set(key, {
+          value,
+          label: value,
+          ...(item.labelAr ? { labelAr: item.labelAr } : {}),
+          count: 0,
+        });
+      }
+      const entry = map.get(key)!;
+      entry.count += 1;
+      if (!entry.labelAr && item.labelAr) {
+        entry.labelAr = item.labelAr;
+      }
     }
-    map.get(key)!.count += 1;
   }
-  return Array.from(map.values());
+  return Array.from(map.values()).sort((a, b) => a.label.localeCompare(b.label));
 };
 
-export const extractShopCategories = (products: IShopProduct[] = []) => {
-  const map = new Map<string, { category: string; count: number }>();
-  for (const prod of products) {
+export const extractShopDivisions = (products: IShopProduct[] = []) =>
+  buildFilterOptionList(products, (prod) => [{ value: prod?.division || '' }]).map((item) => ({
+    division: item.value,
+    count: item.count,
+  }));
+
+export const extractShopCategories = (products: IShopProduct[] = []) =>
+  buildFilterOptionList(products, (prod) => {
     const cats = parseStringList(prod?.categories);
     if (cats.length === 0 && prod?.category) {
       cats.push(String(prod.category).trim());
     }
-    for (const c of cats) {
-      const key = normalizeFilterToken(c);
-      if (!map.has(key)) {
-        map.set(key, { category: c, count: 0 });
-      }
-      map.get(key)!.count += 1;
+    return cats.map((c) => ({ value: c }));
+  }).map((item) => ({
+    category: item.value,
+    count: item.count,
+  }));
+
+export const extractShopFilterOptions = (products: IShopProduct[] = []) => {
+  const categories = buildFilterOptionList(products, (prod) => {
+    const cats = parseStringList(prod?.categories);
+    if (cats.length === 0 && prod?.category) {
+      cats.push(String(prod.category).trim());
     }
-  }
-  return Array.from(map.values());
+    return cats.map((c) => ({ value: c }));
+  });
+
+  const productTypes = buildFilterOptionList(products, (prod) => {
+    const pt = resolveCatalogProductType(prod);
+    return pt ? [{ value: pt }] : [];
+  });
+
+  const dosageForms = buildFilterOptionList(products, (prod) => {
+    const df = getProductDosageForm(prod);
+    return df ? [{ value: df }] : [];
+  });
+
+  const manufacturers = buildFilterOptionList(products, (prod) => {
+    const m = getProductManufacturer(prod);
+    const labelAr = String(prod?.brand?.ar || '').trim();
+    return m ? [{ value: m, labelAr: labelAr || undefined }] : [];
+  });
+
+  const divisions = buildFilterOptionList(products, (prod) =>
+    prod?.division ? [{ value: prod.division }] : []
+  );
+
+  return {
+    categories,
+    productTypes,
+    dosageForms,
+    manufacturers,
+    divisions,
+    categoryTags: categories.map((c) => c.value),
+    productTypeTags: productTypes.map((t) => t.value),
+    dosageFormTags: dosageForms.map((d) => d.value),
+    manufacturerTags: manufacturers.map((m) => m.value),
+    divisionTags: divisions.map((d) => d.value),
+  };
+};
+
+const parseMultiFilterTokens = (raw?: string | string[]): string[] => {
+  const rawItems = Array.isArray(raw) ? raw : typeof raw === 'string' ? raw.split(',') : [];
+  return Array.from(
+    new Set(
+      rawItems
+        .map((v) => normalizeFilterToken(String(v || '')))
+        .filter((token) => token && token !== 'all' && token !== '*')
+    )
+  );
 };
 
 export const filterShopProductsList = (
   products: IShopProduct[] = [],
   filters: {
-    division?: string;
-    category?: string;
-    productType?: string;
+    division?: string | string[];
+    category?: string | string[];
+    productType?: string | string[];
+    dosageForm?: string | string[];
+    manufacturer?: string | string[];
     search?: string;
   }
 ): IShopProduct[] => {
-  const divisionRaw = filters.division ? normalizeFilterToken(filters.division) : '';
-  const isAllDivision = !divisionRaw || divisionRaw === 'all' || divisionRaw === '*';
+  const divisionTokens = parseMultiFilterTokens(filters.division);
+  const categoryTokens = parseMultiFilterTokens(filters.category);
+  const typeTokens = parseMultiFilterTokens(filters.productType);
+  const dosageTokens = parseMultiFilterTokens(filters.dosageForm);
+  const manufacturerTokens = parseMultiFilterTokens(filters.manufacturer);
 
-  const categoryRaw = filters.category ? normalizeFilterToken(filters.category) : '';
-  const isAllCategory = !categoryRaw || categoryRaw === 'all' || categoryRaw === '*';
-
-  const typeRaw = filters.productType ? normalizeFilterToken(filters.productType) : '';
-  const isAllType = !typeRaw || typeRaw === 'all' || typeRaw === '*';
-
-  const searchRaw = filters.search ? filters.search.trim().toLowerCase() : '';
+  const searchRaw = filters.search ? String(filters.search).trim().toLowerCase() : '';
 
   return products.filter((prod) => {
-    if (!isAllDivision) {
+    if (divisionTokens.length > 0) {
       const prodDiv = normalizeFilterToken(prod?.division || '');
-      if (
-        !prodDiv ||
-        (prodDiv !== divisionRaw &&
-          !prodDiv.includes(divisionRaw) &&
-          !divisionRaw.includes(prodDiv))
-      ) {
-        return false;
-      }
+      const matchesDiv =
+        Boolean(prodDiv) &&
+        divisionTokens.some(
+          (t) => prodDiv === t || prodDiv.includes(t) || t.includes(prodDiv)
+        );
+      if (!matchesDiv) return false;
     }
 
-    if (!isAllCategory) {
+    if (categoryTokens.length > 0) {
       const cats = parseStringList(prod?.categories);
       if (prod?.category) cats.push(prod.category);
-      const matchesCat = cats.some((c) => {
-        const nc = normalizeFilterToken(c);
-        return nc === categoryRaw || nc.includes(categoryRaw) || categoryRaw.includes(nc);
-      });
+      const matchesCat = cats.some((c) => categoryTokens.includes(normalizeFilterToken(c)));
       if (!matchesCat) return false;
     }
 
-    if (!isAllType) {
-      const pt = normalizeFilterToken(prod?.productType || '');
-      if (!pt || (pt !== typeRaw && !pt.includes(typeRaw))) {
+    if (typeTokens.length > 0) {
+      const pt = normalizeFilterToken(resolveCatalogProductType(prod));
+      if (!pt || !typeTokens.includes(pt)) {
         return false;
       }
     }
 
-    if (searchRaw) {
-      const haystack = [
-        prod?.name?.en,
-        prod?.name?.ar,
+    if (dosageTokens.length > 0) {
+      const df = normalizeFilterToken(getProductDosageForm(prod));
+      if (!df || !dosageTokens.includes(df)) {
+        return false;
+      }
+    }
+
+    if (manufacturerTokens.length > 0) {
+      const candidates = [
+        prod?.manufacturer,
         prod?.brand?.en,
         prod?.brand?.ar,
-        prod?.slug,
-        prod?.division,
-        prod?.countryOfOrigin,
-        prod?.genericName,
-        prod?.mohRegistrationNo,
-        ...(prod?.categories || []),
       ]
+        .map((v) => normalizeFilterToken(String(v || '')))
+        .filter(Boolean);
+      const matchesMfg = candidates.some((c) => manufacturerTokens.includes(c));
+      if (!matchesMfg) return false;
+    }
+
+    if (searchRaw) {
+      const searchableNames = [prod?.name?.en, prod?.name?.ar, prod?.genericName]
         .filter(Boolean)
         .join(' ')
         .toLowerCase();
-      if (!haystack.includes(searchRaw)) return false;
+      if (!searchableNames.includes(searchRaw)) return false;
     }
 
     return true;
@@ -415,14 +558,21 @@ const normalizeProductForWrite = (raw: Partial<IShopProduct>, index: number): IS
       ? certifications
       : finalBadges.map((b) => b.en).filter(Boolean);
 
+  const brandEn = String(raw.brand?.en || raw.manufacturer || '').trim();
+  const brandAr = String(raw.brand?.ar || '').trim();
+  const dosageRaw = String(raw.dosageFormStrength || raw.dosageForm || '').trim();
+  const dosageClean = isMeaningfulPharmaValue(dosageRaw) ? dosageRaw : '';
+  const resolvedProductType = resolveCatalogProductType(raw);
+  const resolvedPricingType = resolvePricingType(raw);
+
   return {
     id,
     slug,
     image: primaryImage,
     images,
     brand: {
-      en: String(raw.brand?.en || ''),
-      ar: String(raw.brand?.ar || ''),
+      en: brandEn,
+      ar: brandAr,
     },
     name: {
       en: String(raw.name?.en || ''),
@@ -442,13 +592,16 @@ const normalizeProductForWrite = (raw: Partial<IShopProduct>, index: number): IS
     category: categories[0] || singleCategory,
     countryOfOrigin: String(raw.countryOfOrigin || '').trim(),
     certifications: finalCertifications,
-    productType: String(raw.productType || 'Quote Only').trim(),
+    productType: resolvedProductType,
+    pricingType: resolvedPricingType,
     priceUsd: raw.priceUsd !== undefined && raw.priceUsd !== null ? String(raw.priceUsd).trim() : '',
+    manufacturer: String(raw.manufacturer || brandEn).trim(),
     verificationRequired: parseBooleanFlag(raw.verificationRequired),
-    isPharmaceutical: computeIsPharmaceutical(raw),
+    isPharmaceutical: computeIsPharmaceutical({ ...raw, productType: resolvedProductType }),
     mohRegistrationNo: String(raw.mohRegistrationNo || '').trim(),
     genericName: String(raw.genericName || '').trim(),
-    dosageFormStrength: String(raw.dosageFormStrength || '').trim(),
+    dosageForm: dosageClean,
+    dosageFormStrength: dosageRaw,
     warranty: String(raw.warranty || '').trim(),
     division: String(raw.division || '').trim(),
     buttonText: {
@@ -459,163 +612,236 @@ const normalizeProductForWrite = (raw: Partial<IShopProduct>, index: number): IS
   };
 };
 
-// GET /api/cms/shop (supports optional ?division=...&category=...&productType=...&search=...)
-export const getCmsShop = async (req: Request, res: Response): Promise<void> => {
-  try {
-    let shopDoc = await CmsShop.findOne();
+const loadAndMigrateShopDoc = async () => {
+  let shopDoc = await CmsShop.findOne();
 
-    if (!shopDoc) {
-      shopDoc = new CmsShop(defaultCmsShopData);
-      await shopDoc.save();
+  if (!shopDoc) {
+    shopDoc = new CmsShop(defaultCmsShopData);
+    await shopDoc.save();
+    return shopDoc;
+  }
+
+  let modified = false;
+
+  if (!shopDoc.headerSection) {
+    shopDoc.headerSection = defaultCmsShopData.headerSection;
+    modified = true;
+  } else {
+    if (!shopDoc.headerSection.title || (!shopDoc.headerSection.title.en && !shopDoc.headerSection.title.ar)) {
+      shopDoc.headerSection.title = defaultCmsShopData.headerSection.title;
+      modified = true;
+    }
+    if (!shopDoc.headerSection.description || (!shopDoc.headerSection.description.en && !shopDoc.headerSection.description.ar)) {
+      shopDoc.headerSection.description = defaultCmsShopData.headerSection.description;
+      modified = true;
+    }
+    if (!shopDoc.headerSection.products || shopDoc.headerSection.products.length === 0) {
+      shopDoc.headerSection.products = defaultCmsShopData.headerSection.products;
+      modified = true;
     } else {
-      let modified = false;
+      shopDoc.headerSection.products = shopDoc.headerSection.products.map((prod, idx) => {
+        const defaultMatch = defaultCmsShopData.headerSection.products.find((d) => d.id === prod.id);
+        const rawObj = typeof (prod as any).toObject === 'function' ? (prod as any).toObject() : prod;
 
-      if (!shopDoc.headerSection) {
-        shopDoc.headerSection = defaultCmsShopData.headerSection;
-        modified = true;
-      } else {
-        if (!shopDoc.headerSection.title || (!shopDoc.headerSection.title.en && !shopDoc.headerSection.title.ar)) {
-          shopDoc.headerSection.title = defaultCmsShopData.headerSection.title;
+        const existingImages = Array.isArray(rawObj.images)
+          ? rawObj.images.map((u: string) => String(u || '').trim()).filter(Boolean)
+          : [];
+        let nextImages = existingImages;
+        if (existingImages.length === 0) {
+          if (rawObj.image) {
+            nextImages = defaultMatch?.images?.length ? defaultMatch.images : [rawObj.image];
+          }
           modified = true;
         }
-        if (!shopDoc.headerSection.description || (!shopDoc.headerSection.description.en && !shopDoc.headerSection.description.ar)) {
-          shopDoc.headerSection.description = defaultCmsShopData.headerSection.description;
+
+        let nextSlug = rawObj.slug;
+        if (!nextSlug) {
+          nextSlug = defaultMatch?.slug || toProductSlug(rawObj.name?.en || '') || rawObj.id || `prod-${idx + 1}`;
           modified = true;
         }
-        if (!shopDoc.headerSection.products || shopDoc.headerSection.products.length === 0) {
-          shopDoc.headerSection.products = defaultCmsShopData.headerSection.products;
+
+        let nextProductDesc = rawObj.productDescription;
+        if (!nextProductDesc || (!nextProductDesc.en && !nextProductDesc.ar)) {
+          if (defaultMatch?.productDescription) {
+            nextProductDesc = defaultMatch.productDescription;
+            modified = true;
+          } else if (rawObj.description?.en || rawObj.description?.ar) {
+            nextProductDesc = {
+              en: rawObj.description?.en ? `<p>${rawObj.description.en}</p>` : '',
+              ar: rawObj.description?.ar ? `<p>${rawObj.description.ar}</p>` : '',
+            };
+            modified = true;
+          } else {
+            nextProductDesc = { en: '', ar: '' };
+          }
+        }
+
+        let nextSpecs = rawObj.specifications;
+        if (!Array.isArray(nextSpecs) || (nextSpecs.length === 0 && defaultMatch?.specifications?.length)) {
+          if (!Array.isArray(rawObj.specifications) || rawObj.specifications.length === 0) {
+            nextSpecs = defaultMatch?.specifications || [];
+            if (nextSpecs.length > 0) modified = true;
+          }
+        }
+
+        let nextDivision = rawObj.division;
+        if (nextDivision === undefined && defaultMatch?.division) {
+          nextDivision = defaultMatch.division;
+          modified = true;
+        }
+
+        let nextCategories = rawObj.categories;
+        if ((!Array.isArray(nextCategories) || nextCategories.length === 0) && defaultMatch?.categories?.length) {
+          nextCategories = defaultMatch.categories;
+          modified = true;
+        }
+
+        // Migrate legacy productType ('Quote Only' | 'Fixed Price') to pricingType
+        const rawPt = String(rawObj.productType || '').trim();
+        let nextPricingType = String(rawObj.pricingType || '').trim();
+        let nextProductType = rawPt;
+        if (isLegacyPricingTypeValue(rawPt)) {
+          if (!nextPricingType) {
+            nextPricingType = rawPt;
+          }
+          nextProductType = defaultMatch?.productType || inferDefaultProductType(rawObj);
           modified = true;
         } else {
-          shopDoc.headerSection.products = shopDoc.headerSection.products.map((prod, idx) => {
-            const defaultMatch = defaultCmsShopData.headerSection.products.find((d) => d.id === prod.id);
-            const rawObj = typeof (prod as any).toObject === 'function' ? (prod as any).toObject() : prod;
-
-            const existingImages = Array.isArray(rawObj.images)
-              ? rawObj.images.map((u: string) => String(u || '').trim()).filter(Boolean)
-              : [];
-            let nextImages = existingImages;
-            if (existingImages.length === 0) {
-              if (rawObj.image) {
-                nextImages = defaultMatch?.images?.length ? defaultMatch.images : [rawObj.image];
-              }
-              modified = true;
-            }
-
-            let nextSlug = rawObj.slug;
-            if (!nextSlug) {
-              nextSlug = defaultMatch?.slug || toProductSlug(rawObj.name?.en || '') || rawObj.id || `prod-${idx + 1}`;
-              modified = true;
-            }
-
-            let nextProductDesc = rawObj.productDescription;
-            if (!nextProductDesc || (!nextProductDesc.en && !nextProductDesc.ar)) {
-              if (defaultMatch?.productDescription) {
-                nextProductDesc = defaultMatch.productDescription;
-                modified = true;
-              } else if (rawObj.description?.en || rawObj.description?.ar) {
-                nextProductDesc = {
-                  en: rawObj.description?.en ? `<p>${rawObj.description.en}</p>` : '',
-                  ar: rawObj.description?.ar ? `<p>${rawObj.description.ar}</p>` : '',
-                };
-                modified = true;
-              } else {
-                nextProductDesc = { en: '', ar: '' };
-              }
-            }
-
-            let nextSpecs = rawObj.specifications;
-            if (!Array.isArray(nextSpecs) || (nextSpecs.length === 0 && defaultMatch?.specifications?.length)) {
-              if (!Array.isArray(rawObj.specifications) || rawObj.specifications.length === 0) {
-                nextSpecs = defaultMatch?.specifications || [];
-                if (nextSpecs.length > 0) modified = true;
-              }
-            }
-
-            // Backfill division / categories / certifications on default seed products if undefined
-            let nextDivision = rawObj.division;
-            if (nextDivision === undefined && defaultMatch?.division) {
-              nextDivision = defaultMatch.division;
-              modified = true;
-            }
-
-            let nextCategories = rawObj.categories;
-            if ((!Array.isArray(nextCategories) || nextCategories.length === 0) && defaultMatch?.categories?.length) {
-              nextCategories = defaultMatch.categories;
-              modified = true;
-            }
-
-            const nextIsPharma = computeIsPharmaceutical(rawObj);
-            if (rawObj.isPharmaceutical === undefined) {
-              modified = true;
-            }
-
-            return {
-              ...rawObj,
-              slug: nextSlug,
-              image: nextImages[0] || rawObj.image || '',
-              images: nextImages,
-              productDescription: nextProductDesc,
-              specifications: nextSpecs || [],
-              division: nextDivision ?? '',
-              categories: Array.isArray(nextCategories) ? nextCategories : [],
-              category: rawObj.category || (Array.isArray(nextCategories) ? nextCategories[0] : '') || '',
-              countryOfOrigin: rawObj.countryOfOrigin ?? defaultMatch?.countryOfOrigin ?? '',
-              certifications:
-                Array.isArray(rawObj.certifications) && rawObj.certifications.length > 0
-                  ? rawObj.certifications
-                  : defaultMatch?.certifications || [],
-              productType: rawObj.productType || defaultMatch?.productType || 'Quote Only',
-              priceUsd: rawObj.priceUsd ?? defaultMatch?.priceUsd ?? '',
-              verificationRequired:
-                rawObj.verificationRequired !== undefined
-                  ? Boolean(rawObj.verificationRequired)
-                  : defaultMatch?.verificationRequired ?? false,
-              isPharmaceutical: nextIsPharma,
-              mohRegistrationNo: rawObj.mohRegistrationNo ?? defaultMatch?.mohRegistrationNo ?? '',
-              genericName: rawObj.genericName ?? defaultMatch?.genericName ?? '',
-              dosageFormStrength: rawObj.dosageFormStrength ?? defaultMatch?.dosageFormStrength ?? '',
-              warranty: rawObj.warranty ?? defaultMatch?.warranty ?? '',
-            };
-          });
+          if (!nextPricingType) {
+            nextPricingType = defaultMatch?.pricingType || 'Quote Only';
+            modified = true;
+          }
+          if (!nextProductType) {
+            nextProductType = defaultMatch?.productType || inferDefaultProductType(rawObj);
+            modified = true;
+          }
         }
-      }
 
-      if (modified) {
-        shopDoc.markModified('headerSection');
-        await shopDoc.save();
-      }
+        // Fix products previously defaulted to 'Medical device' + isPharmaceutical=false when they have a meaningful dosage form
+        if (
+          nextProductType === 'Medical device' &&
+          isMeaningfulPharmaValue(rawObj.dosageForm || rawObj.dosageFormStrength)
+        ) {
+          nextProductType = 'Medicine';
+          modified = true;
+        }
+
+        const nextManufacturer = getProductManufacturer(rawObj);
+        if (rawObj.manufacturer === undefined && nextManufacturer) {
+          modified = true;
+        }
+
+        const nextDosageForm = getProductDosageForm(rawObj);
+        if (rawObj.dosageForm === undefined && nextDosageForm) {
+          modified = true;
+        }
+
+        const nextIsPharma =
+          nextProductType.toLowerCase() === 'medicine'
+            ? true
+            : computeIsPharmaceutical({ ...rawObj, productType: nextProductType });
+        if (rawObj.isPharmaceutical === undefined || rawObj.isPharmaceutical !== nextIsPharma) {
+          modified = true;
+        }
+
+        return {
+          ...rawObj,
+          slug: nextSlug,
+          image: nextImages[0] || rawObj.image || '',
+          images: nextImages,
+          productDescription: nextProductDesc,
+          specifications: nextSpecs || [],
+          division: nextDivision ?? '',
+          categories: Array.isArray(nextCategories) ? nextCategories : [],
+          category: rawObj.category || (Array.isArray(nextCategories) ? nextCategories[0] : '') || '',
+          countryOfOrigin: rawObj.countryOfOrigin ?? defaultMatch?.countryOfOrigin ?? '',
+          certifications:
+            Array.isArray(rawObj.certifications) && rawObj.certifications.length > 0
+              ? rawObj.certifications
+              : defaultMatch?.certifications || [],
+          productType: nextProductType,
+          pricingType: nextPricingType,
+          priceUsd: rawObj.priceUsd ?? defaultMatch?.priceUsd ?? '',
+          manufacturer: nextManufacturer,
+          verificationRequired:
+            rawObj.verificationRequired !== undefined
+              ? Boolean(rawObj.verificationRequired)
+              : defaultMatch?.verificationRequired ?? false,
+          isPharmaceutical: nextIsPharma,
+          mohRegistrationNo: rawObj.mohRegistrationNo ?? defaultMatch?.mohRegistrationNo ?? '',
+          genericName: rawObj.genericName ?? defaultMatch?.genericName ?? '',
+          dosageForm: nextDosageForm,
+          dosageFormStrength: rawObj.dosageFormStrength ?? defaultMatch?.dosageFormStrength ?? '',
+          warranty: rawObj.warranty ?? defaultMatch?.warranty ?? '',
+        };
+      });
     }
+  }
+
+  if (modified) {
+    shopDoc.markModified('headerSection');
+    await shopDoc.save();
+  }
+
+  return shopDoc;
+};
+
+const extractShopFilterParams = (req: Request) => {
+  const pick = (key: string) => {
+    const qVal = req.query?.[key];
+    if (qVal !== undefined && qVal !== '') return qVal as string | string[];
+    const bVal = req.body?.[key];
+    if (bVal !== undefined && bVal !== '') return bVal as string | string[];
+    return undefined;
+  };
+
+  return {
+    search: String(pick('search') ?? pick('q') ?? ''),
+    category: pick('category') ?? pick('categories') ?? 'all',
+    productType: pick('productType') ?? pick('type') ?? 'all',
+    dosageForm: pick('dosageForm') ?? pick('dosageFormStrength') ?? pick('dosage') ?? 'all',
+    manufacturer: pick('manufacturer') ?? pick('brand') ?? 'all',
+    division: pick('division') ?? 'all',
+  };
+};
+
+// GET /api/cms/shop (supports optional ?search=&category=&productType=&dosageForm=&manufacturer=&division=)
+export const getCmsShop = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const shopDoc = await loadAndMigrateShopDoc();
 
     const docObj = typeof shopDoc.toObject === 'function' ? shopDoc.toObject() : { ...shopDoc };
     const allProducts: IShopProduct[] = (docObj.headerSection?.products || []).map(serializeShopProduct);
     const availableDivisions = extractShopDivisions(allProducts);
     const availableCategories = extractShopCategories(allProducts);
+    const filtersMeta = extractShopFilterOptions(allProducts);
 
-    const divisionParam = (req.query?.division as string) || '';
-    const categoryParam = (req.query?.category as string) || '';
-    const productTypeParam = (req.query?.productType as string) || '';
-    const searchParam = (req.query?.search as string) || '';
+    const filterParams = extractShopFilterParams(req);
+    const hasFilters = Boolean(
+      filterParams.search.trim() ||
+        parseMultiFilterTokens(filterParams.category).length > 0 ||
+        parseMultiFilterTokens(filterParams.productType).length > 0 ||
+        parseMultiFilterTokens(filterParams.dosageForm).length > 0 ||
+        parseMultiFilterTokens(filterParams.manufacturer).length > 0 ||
+        parseMultiFilterTokens(filterParams.division).length > 0
+    );
 
-    const hasFilters = Boolean(divisionParam || categoryParam || productTypeParam || searchParam);
     const filteredProducts = hasFilters
-      ? filterShopProductsList(allProducts, {
-          division: divisionParam,
-          category: categoryParam,
-          productType: productTypeParam,
-          search: searchParam,
-        })
+      ? filterShopProductsList(allProducts, filterParams)
       : allProducts;
 
     res.status(200).json({
       success: true,
       availableDivisions,
       availableCategories,
+      filters: filtersMeta,
       totalProducts: allProducts.length,
       filteredCount: filteredProducts.length,
       data: {
         ...docObj,
         availableDivisions,
         availableCategories,
+        filters: filtersMeta,
         divisionTags: availableDivisions.map((d) => d.division),
         categoryTags: availableCategories.map((c) => c.category),
         headerSection: {
@@ -638,46 +864,28 @@ export const getCmsShop = async (req: Request, res: Response): Promise<void> => 
 // GET / POST /api/cms/shop/filter
 export const filterCmsShop = async (req: Request, res: Response): Promise<void> => {
   try {
-    let shopDoc = await CmsShop.findOne();
-    if (!shopDoc) {
-      shopDoc = new CmsShop(defaultCmsShopData);
-      await shopDoc.save();
-    }
+    const shopDoc = await loadAndMigrateShopDoc();
 
     const docObj = typeof shopDoc.toObject === 'function' ? shopDoc.toObject() : { ...shopDoc };
     const allProducts: IShopProduct[] = (docObj.headerSection?.products || []).map(serializeShopProduct);
     const availableDivisions = extractShopDivisions(allProducts);
     const availableCategories = extractShopCategories(allProducts);
+    const filtersMeta = extractShopFilterOptions(allProducts);
 
-    const division =
-      (req.query?.division as string) || (req.body?.division as string) || 'all';
-    const category =
-      (req.query?.category as string) || (req.body?.category as string) || 'all';
-    const productType =
-      (req.query?.productType as string) || (req.body?.productType as string) || 'all';
-    const search =
-      (req.query?.search as string) || (req.body?.search as string) || '';
-
-    const filteredProducts = filterShopProductsList(allProducts, {
-      division,
-      category,
-      productType,
-      search,
-    });
+    const filterParams = extractShopFilterParams(req);
+    const filteredProducts = filterShopProductsList(allProducts, filterParams);
 
     res.status(200).json({
       success: true,
       filter: {
-        division,
-        category,
-        productType,
-        search,
+        ...filterParams,
         totalMatches: filteredProducts.length,
         totalProducts: allProducts.length,
       },
+      filters: filtersMeta,
       data: {
         products: filteredProducts,
-        allProducts,
+        filters: filtersMeta,
         availableDivisions,
         availableCategories,
         divisionTags: availableDivisions.map((d) => d.division),
@@ -701,17 +909,39 @@ export const filterCmsShop = async (req: Request, res: Response): Promise<void> 
   }
 };
 
+// GET /api/cms/shop/filters (Dynamic filter options from admin catalog products)
+export const getShopFilters = async (_req: Request, res: Response): Promise<void> => {
+  try {
+    const shopDoc = await loadAndMigrateShopDoc();
+    const docObj = typeof shopDoc.toObject === 'function' ? shopDoc.toObject() : { ...shopDoc };
+    const allProducts: IShopProduct[] = (docObj.headerSection?.products || []).map(serializeShopProduct);
+    const filtersMeta = extractShopFilterOptions(allProducts);
+
+    res.status(200).json({
+      success: true,
+      data: {
+        ...filtersMeta,
+        totalProducts: allProducts.length,
+      },
+    });
+  } catch (error: any) {
+    console.error('Error fetching Shop filters:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch Shop filters',
+      error: error.message,
+    });
+  }
+};
+
 // GET /api/cms/shop/divisions
 export const getShopDivisions = async (_req: Request, res: Response): Promise<void> => {
   try {
-    let shopDoc = await CmsShop.findOne();
-    if (!shopDoc) {
-      shopDoc = new CmsShop(defaultCmsShopData);
-      await shopDoc.save();
-    }
-    const allProducts: IShopProduct[] = shopDoc.headerSection?.products || [];
+    const shopDoc = await loadAndMigrateShopDoc();
+    const allProducts: IShopProduct[] = (shopDoc.headerSection?.products || []).map(serializeShopProduct);
     const divisions = extractShopDivisions(allProducts);
     const categories = extractShopCategories(allProducts);
+    const filtersMeta = extractShopFilterOptions(allProducts);
 
     res.status(200).json({
       success: true,
@@ -720,6 +950,7 @@ export const getShopDivisions = async (_req: Request, res: Response): Promise<vo
         divisionTags: divisions.map((d) => d.division),
         categories,
         categoryTags: categories.map((c) => c.category),
+        filters: filtersMeta,
         totalProducts: allProducts.length,
       },
     });
@@ -1189,12 +1420,19 @@ export const parseShopExcelBuffer = (buffer: Buffer): Partial<IShopProduct>[] =>
 
     const categoryRaw = getCell(row, 'Category *', 'Category', 'Categories');
     const divisionRaw = getCell(row, 'Division', 'Shop section *', 'Shop section', 'Section');
-    const productTypeRaw = getCell(row, 'Product type *', 'Product type') || 'Quote Only';
+    const rawPricingCol = getCell(row, 'Pricing type *', 'Pricing type', 'pricingType');
+    const rawProductTypeCol = getCell(row, 'Product type *', 'Product type', 'productType');
+    const pricingTypeRaw =
+      rawPricingCol ||
+      (isLegacyPricingTypeValue(rawProductTypeCol) ? rawProductTypeCol : '') ||
+      'Quote Only';
+    const productTypeRaw =
+      rawProductTypeCol && !isLegacyPricingTypeValue(rawProductTypeCol) ? rawProductTypeCol : '';
     const priceRaw = getCell(row, 'Price (USD) — Fixed Price only', 'Price (USD)', 'priceUsd');
     const verificationRaw = getCell(row, 'Verification required? *', 'Verification required');
     const mohRegRaw = getCell(row, 'MOH registration no. (pharma only)', 'MOH registration no');
     const genericNameRaw = getCell(row, 'Generic name (pharma only)', 'Generic name');
-    const dosageRaw = getCell(row, 'Dosage form / strength (pharma only)', 'Dosage form / strength');
+    const dosageRaw = getCell(row, 'Dosage form / strength (pharma only)', 'Dosage form / strength', 'Dosage form');
 
     products.push({
       id: `prod-${Date.now()}-${idx + 1}`,
@@ -1206,6 +1444,7 @@ export const parseShopExcelBuffer = (buffer: Buffer): Partial<IShopProduct>[] =>
       image: allImages[0] || '',
       images: allImages,
       brand: { en: brandEn, ar: brandAr || brandEn },
+      manufacturer: brandEn,
       name: { en: nameEn || nameAr, ar: nameAr || nameEn },
       description: { en: shortDescEn, ar: shortDescAr || shortDescEn },
       productDescription: {
@@ -1219,10 +1458,12 @@ export const parseShopExcelBuffer = (buffer: Buffer): Partial<IShopProduct>[] =>
       countryOfOrigin: origin,
       certifications: enBadges,
       productType: productTypeRaw,
+      pricingType: pricingTypeRaw,
       priceUsd: priceRaw,
       verificationRequired: parseBooleanFlag(verificationRaw),
       mohRegistrationNo: mohRegRaw,
       genericName: genericNameRaw,
+      dosageForm: isMeaningfulPharmaValue(dosageRaw) ? dosageRaw : '',
       dosageFormStrength: dosageRaw,
       warranty,
       division: divisionRaw,
@@ -1260,7 +1501,8 @@ export const downloadShopProductsTemplate = async (
         'Key specifications (EN) (one per line)':
           'Display: 15.6" TFT LCD\nParameters: ECG, SpO2, NIBP, RESP, TEMP\nPower Supply: AC 100~240V, 50/60Hz\nDimensions: 380 x 280 x 180 mm\nWeight: 6.5 kg',
         'Certifications (CE / FDA / ISO / other)': 'CE Certified, FDA Registered, ISO 13485',
-        'Product type *': 'Quote Only',
+        'Product type': 'Medical device',
+        'Pricing type *': 'Quote Only',
         'Price (USD) — Fixed Price only': '',
         'Verification required? *': 'Yes',
         'MOH registration no. (pharma only)': 'MOH-MED-2024-8842',
@@ -1289,7 +1531,8 @@ export const downloadShopProductsTemplate = async (
         'Key specifications (EN) (one per line)':
           'Display: 21.5" Full HD LED\nImaging Modes: B, M, Color Doppler, PW, CW\nProbe Ports: 4 Active Ports\nPower Supply: AC 100~240V, 50/60Hz\nWeight: 75 kg',
         'Certifications (CE / FDA / ISO / other)': 'CE Certified, ISO 9001, ISO 13485',
-        'Product type *': 'Quote Only',
+        'Product type': 'Medical device',
+        'Pricing type *': 'Quote Only',
         'Price (USD) — Fixed Price only': '',
         'Verification required? *': 'Yes',
         'MOH registration no. (pharma only)': 'MOH-MED-2023-1120',
@@ -1316,7 +1559,8 @@ export const downloadShopProductsTemplate = async (
       'Full description (EN)': '',
       'Key specifications (EN) (one per line)': '',
       'Certifications (CE / FDA / ISO / other)': '',
-      'Product type *': 'Quote Only',
+      'Product type': '',
+      'Pricing type *': 'Quote Only',
       'Price (USD) — Fixed Price only': '',
       'Verification required? *': 'Yes',
       'MOH registration no. (pharma only)': '',
@@ -1345,16 +1589,17 @@ export const downloadShopProductsTemplate = async (
       { wch: 55 }, // J: Full description (EN)
       { wch: 55 }, // K: Key specifications (EN) (one per line)
       { wch: 38 }, // L: Certifications (CE / FDA / ISO / other)
-      { wch: 20 }, // M: Product type *
-      { wch: 32 }, // N: Price (USD) — Fixed Price only
-      { wch: 24 }, // O: Verification required? *
-      { wch: 35 }, // P: MOH registration no. (pharma only)
-      { wch: 30 }, // Q: Generic name (pharma only)
-      { wch: 35 }, // R: Dosage form / strength (pharma only)
-      { wch: 35 }, // S: Warranty / after-sales (EN)
-      { wch: 45 }, // T: Image file names (comma separated) *
-      { wch: 25 }, // U: Datasheet file name
-      { wch: 30 }, // V: Notes
+      { wch: 22 }, // M: Product type
+      { wch: 20 }, // N: Pricing type *
+      { wch: 32 }, // O: Price (USD) — Fixed Price only
+      { wch: 24 }, // P: Verification required? *
+      { wch: 35 }, // Q: MOH registration no. (pharma only)
+      { wch: 30 }, // R: Generic name (pharma only)
+      { wch: 35 }, // S: Dosage form / strength (pharma only)
+      { wch: 35 }, // T: Warranty / after-sales (EN)
+      { wch: 45 }, // U: Image file names (comma separated) *
+      { wch: 25 }, // V: Datasheet file name
+      { wch: 30 }, // W: Notes
     ];
 
     XLSX.utils.book_append_sheet(wb, ws, 'Products Template');
@@ -1446,55 +1691,62 @@ export const downloadShopProductsTemplate = async (
       },
       {
         Column: 'M',
-        Field: 'Product type *',
-        Required: 'YES',
-        Description: 'Catalog product type: "Quote Only" or "Fixed Price".',
-        Example: 'Quote Only',
+        Field: 'Product type',
+        Required: 'Recommended',
+        Description: 'Catalog item type (e.g. Medicine, Medical device, Supplies).',
+        Example: 'Medical device',
       },
       {
         Column: 'N',
-        Field: 'Price (USD) — Fixed Price only',
-        Required: 'Optional',
-        Description: 'Price in USD (only if Product Type is Fixed Price).',
-        Example: '4500.00',
+        Field: 'Pricing type *',
+        Required: 'YES',
+        Description: 'Pricing mode: "Quote Only" or "Fixed Price".',
+        Example: 'Quote Only',
       },
       {
         Column: 'O',
+        Field: 'Price (USD) — Fixed Price only',
+        Required: 'Optional',
+        Description: 'Price in USD (only if Pricing Type is Fixed Price).',
+        Example: '4500.00',
+      },
+      {
+        Column: 'P',
         Field: 'Verification required? *',
         Required: 'YES',
         Description: 'Whether administrative verification is required (Yes / No).',
         Example: 'Yes',
       },
       {
-        Column: 'P',
+        Column: 'Q',
         Field: 'MOH registration no. (pharma only)',
         Required: 'Optional',
         Description: 'Ministry of Health registration number (for pharma products).',
         Example: 'MOH-MED-2024-8842',
       },
       {
-        Column: 'Q',
+        Column: 'R',
         Field: 'Generic name (pharma only)',
         Required: 'Optional',
         Description: 'International generic scientific/device name.',
         Example: 'Multi-Parameter Patient Monitor',
       },
       {
-        Column: 'R',
+        Column: 'S',
         Field: 'Dosage form / strength (pharma only)',
         Required: 'Optional',
         Description: 'Dosage form or strength (pharma products only).',
-        Example: 'N/A',
+        Example: '500mg Capsule',
       },
       {
-        Column: 'S',
+        Column: 'T',
         Field: 'Warranty / after-sales (EN)',
         Required: 'Optional',
         Description: 'Warranty period and after-sales service terms.',
         Example: '2 Years Manufacturer Warranty',
       },
       {
-        Column: 'T',
+        Column: 'U',
         Field: 'Image file names (comma separated) *',
         Required: 'YES',
         Description:
@@ -1502,14 +1754,14 @@ export const downloadShopProductsTemplate = async (
         Example: 'https://images.unsplash.com/... OR product-main.jpg, product-side.jpg',
       },
       {
-        Column: 'U',
+        Column: 'V',
         Field: 'Datasheet file name',
         Required: 'Optional',
         Description: 'Technical PDF datasheet file name or URL.',
         Example: 'product-datasheet.pdf',
       },
       {
-        Column: 'V',
+        Column: 'W',
         Field: 'Notes',
         Required: 'Optional',
         Description: 'Internal notes or special hospital delivery instructions.',
