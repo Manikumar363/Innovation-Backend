@@ -29,19 +29,26 @@ export interface IShopProduct {
   specifications: IShopProductSpecification[];
   badges: IShopProductBadge[];
   categories?: string[];
+  categoriesAr?: string[];
   category?: string;
+  categoryAr?: string;
   countryOfOrigin?: string;
   certifications?: string[];
   productType?: string;
+  productTypeAr?: string;
   pricingType?: string;
   priceUsd?: string;
   manufacturer?: string;
+  manufacturerAr?: string;
   verificationRequired?: boolean;
   isPharmaceutical?: boolean;
   mohRegistrationNo?: string;
   genericName?: string;
+  genericNameAr?: string;
   dosageForm?: string;
+  dosageFormAr?: string;
   dosageFormStrength?: string;
+  dosageFormStrengthAr?: string;
   warranty?: string;
   division?: string;
   buttonText: IBilingualText;
@@ -99,19 +106,26 @@ const ShopProductSchema = new Schema(
     specifications: { type: [ShopProductSpecificationSchema], default: [] },
     badges: { type: [ShopProductBadgeSchema], default: [] },
     categories: { type: [String], default: [] },
+    categoriesAr: { type: [String], default: [] },
     category: { type: String, default: '' },
+    categoryAr: { type: String, default: '' },
     countryOfOrigin: { type: String, default: '' },
     certifications: { type: [String], default: [] },
     productType: { type: String, default: '' },
+    productTypeAr: { type: String, default: '' },
     pricingType: { type: String, default: 'Quote Only' },
     priceUsd: { type: String, default: '' },
     manufacturer: { type: String, default: '' },
+    manufacturerAr: { type: String, default: '' },
     verificationRequired: { type: Boolean, default: false },
     isPharmaceutical: { type: Boolean, default: false },
     mohRegistrationNo: { type: String, default: '' },
     genericName: { type: String, default: '' },
+    genericNameAr: { type: String, default: '' },
     dosageForm: { type: String, default: '' },
+    dosageFormAr: { type: String, default: '' },
     dosageFormStrength: { type: String, default: '' },
+    dosageFormStrengthAr: { type: String, default: '' },
     warranty: { type: String, default: '' },
     division: { type: String, default: '' },
     buttonText: {

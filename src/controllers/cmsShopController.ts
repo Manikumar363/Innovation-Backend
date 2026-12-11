@@ -58,13 +58,17 @@ export const defaultCmsShopData = {
           { id: 'b1-3', en: 'ISO Certified', ar: 'معتمد من ISO' },
         ],
         categories: ['Medical Equipment', 'Patient Monitoring'],
+        categoriesAr: ['المعدات الطبية', 'مراقبة المرضى'],
         category: 'Medical Equipment',
+        categoryAr: 'المعدات الطبية',
         countryOfOrigin: 'Germany',
         certifications: ['CE', 'FDA', 'ISO'],
         productType: 'Medical device',
+        productTypeAr: 'أجهزة طبية',
         pricingType: 'Quote Only',
         priceUsd: '',
         manufacturer: 'MedTech',
+        manufacturerAr: 'ميدتك',
         verificationRequired: true,
         isPharmaceutical: false,
         mohRegistrationNo: '',
@@ -114,13 +118,17 @@ export const defaultCmsShopData = {
           { id: 'b2-2', en: 'ISO Certified', ar: 'معتمد من ISO' },
         ],
         categories: ['Medical Equipment', 'Ultrasound & Diagnostics'],
+        categoriesAr: ['المعدات الطبية', 'الموجات فوق الصوتية والتشخيص'],
         category: 'Medical Equipment',
+        categoryAr: 'المعدات الطبية',
         countryOfOrigin: 'Japan',
         certifications: ['CE', 'ISO'],
         productType: 'Medical device',
+        productTypeAr: 'أجهزة طبية',
         pricingType: 'Quote Only',
         priceUsd: '',
         manufacturer: 'SonoCare',
+        manufacturerAr: 'سونوكير',
         verificationRequired: true,
         isPharmaceutical: false,
         mohRegistrationNo: '',
@@ -170,13 +178,17 @@ export const defaultCmsShopData = {
           { id: 'b3-2', en: 'FDA Registered', ar: 'مسجل لدى FDA' },
         ],
         categories: ['Healthcare Solutions', 'Infusion & ICU'],
+        categoriesAr: ['حلول الرعاية الصحية', 'التسريب الوريدي والعناية المركزة'],
         category: 'Healthcare Solutions',
+        categoryAr: 'حلول الرعاية الصحية',
         countryOfOrigin: 'USA',
         certifications: ['CE', 'FDA'],
         productType: 'Medical device',
+        productTypeAr: 'أجهزة طبية',
         pricingType: 'Quote Only',
         priceUsd: '',
         manufacturer: 'CareFlow',
+        manufacturerAr: 'كيرفلو',
         verificationRequired: true,
         isPharmaceutical: false,
         mohRegistrationNo: '',
@@ -275,9 +287,98 @@ const resolveCatalogProductType = (raw: Partial<IShopProduct>): string => {
 export const getProductManufacturer = (prod: Partial<IShopProduct>): string =>
   String(prod?.manufacturer || prod?.brand?.en || prod?.brand?.ar || '').trim();
 
+export const getProductManufacturerAr = (prod: Partial<IShopProduct>): string =>
+  String(prod?.manufacturerAr || prod?.brand?.ar || prod?.manufacturer || prod?.brand?.en || '').trim();
+
 export const getProductDosageForm = (prod: Partial<IShopProduct>): string => {
   const raw = String(prod?.dosageForm || prod?.dosageFormStrength || '').trim();
   return isMeaningfulPharmaValue(raw) ? raw : '';
+};
+
+const PRODUCT_TYPE_AR_MAP: Record<string, string> = {
+  medicine: 'أدوية',
+  'medical device': 'أجهزة طبية',
+  supplies: 'مستلزمات طبية',
+};
+
+const DIVISION_AR_MAP: Record<string, string> = {
+  'projects innovator': 'مبتكر المشاريع',
+  attractive: 'أتراكتيف',
+  'medics innovator': 'مبتكر الطب',
+};
+
+const CATEGORY_AR_MAP: Record<string, string> = {
+  antibiotics: 'المضادات الحيوية',
+  'central nervous system': 'الجهاز العصبي المركزي',
+  corticosteroids: 'الكورتيكوستيرويدات',
+  'ent & respiratory': 'الأنف والأذن والحنجرة والجهاز التنفسي',
+  gastrointestinal: 'الجهاز الهضمي',
+  'haematology & anticoagulants': 'أمراض الدم ومضادات التخثر',
+  'point of care & monitoring devices': 'أجهزة الفحص والمراقبة السريرية',
+  'medical equipment': 'المعدات الطبية',
+  'patient monitoring': 'مراقبة المرضى',
+  'ultrasound & diagnostics': 'الموجات فوق الصوتية والتشخيص',
+  'healthcare solutions': 'حلول الرعاية الصحية',
+  'infusion & icu': 'التسريب الوريدي والعناية المركزة',
+};
+
+const DOSAGE_PREFIX_AR: Array<[RegExp, string]> = [
+  [/^Powder for oral suspension\b/i, 'مسحوق للمعلق الفموي'],
+  [/^Powder for injection\b/i, 'مسحوق للحقن'],
+  [/^Injectable suspension\b/i, 'معلق للحقن'],
+  [/^Nasal spray\b/i, 'بخاخ للأنف'],
+  [/^Tablets\b/i, 'أقراص'],
+  [/^Tablet\b/i, 'أقراص'],
+  [/^Capsules\b/i, 'كبسولات'],
+  [/^Capsule\b/i, 'كبسولة'],
+  [/^Infusion\b/i, 'محلول وريدي'],
+  [/^Injection\b/i, 'حقن'],
+  [/^Syrup\b/i, 'شراب'],
+  [/^Cream\b/i, 'كريم'],
+  [/^Ointment\b/i, 'مرهم'],
+  [/^Drops\b/i, 'قطرات'],
+  [/^Solution\b/i, 'محلول'],
+];
+
+const translateDosageFallbackAr = (dosageEn: string): string => {
+  const cleaned = dosageEn.trim();
+  if (!cleaned) return '';
+  for (const [pattern, arPrefix] of DOSAGE_PREFIX_AR) {
+    if (pattern.test(cleaned)) {
+      return cleaned.replace(pattern, arPrefix);
+    }
+  }
+  return cleaned;
+};
+
+const resolveCategoryArLabel = (en: string, explicitAr?: string): string => {
+  const trimmed = String(explicitAr || '').trim();
+  if (trimmed) return trimmed;
+  return CATEGORY_AR_MAP[normalizeFilterToken(en)] || en;
+};
+
+const resolveProductTypeArLabel = (en: string, explicitAr?: string): string => {
+  const trimmed = String(explicitAr || '').trim();
+  if (trimmed) return trimmed;
+  return PRODUCT_TYPE_AR_MAP[normalizeFilterToken(en)] || en;
+};
+
+export const getProductDosageFormAr = (prod: Partial<IShopProduct>): string => {
+  const explicit = String(prod?.dosageFormAr || prod?.dosageFormStrengthAr || '').trim();
+  if (isMeaningfulPharmaValue(explicit)) return explicit;
+  const enVal = getProductDosageForm(prod);
+  return enVal ? translateDosageFallbackAr(enVal) : '';
+};
+
+const resolveDivisionArLabel = (en: string): string => {
+  const trimmed = String(en || '').trim();
+  if (!trimmed) return '';
+  return DIVISION_AR_MAP[normalizeFilterToken(trimmed)] || trimmed;
+};
+
+const parseShopLang = (rawLang?: unknown): 'en' | 'ar' => {
+  const s = String(rawLang || '').trim().toLowerCase();
+  return s === 'ar' || s.startsWith('ar-') ? 'ar' : 'en';
 };
 
 export const computeIsPharmaceutical = (raw: Partial<IShopProduct>): boolean => {
@@ -302,15 +403,35 @@ export const computeIsPharmaceutical = (raw: Partial<IShopProduct>): boolean => 
 const serializeShopProduct = (prod: any): IShopProduct => {
   const plain = typeof prod?.toObject === 'function' ? prod.toObject() : { ...(prod || {}) };
   const productType = resolveCatalogProductType(plain);
-  const pricingType = resolvePricingType(plain);
+  const productTypeAr = resolveProductTypeArLabel(productType, plain?.productTypeAr);
   const manufacturer = getProductManufacturer(plain);
+  const manufacturerAr = getProductManufacturerAr(plain);
+  const pricingType = resolvePricingType(plain);
   const dosageForm = getProductDosageForm(plain);
+  const dosageFormAr = getProductDosageFormAr(plain);
+  const cats = parseStringList(plain?.categories);
+  if (cats.length === 0 && plain?.category) {
+    cats.push(String(plain.category).trim());
+  }
+  const rawCatsAr = Array.isArray(plain?.categoriesAr) ? plain.categoriesAr : [];
+  const categoriesAr = cats.map((c, idx) =>
+    resolveCategoryArLabel(c, rawCatsAr[idx] || (idx === 0 ? plain?.categoryAr : ''))
+  );
   return {
     ...plain,
+    categories: cats,
+    categoriesAr,
+    category: plain?.category || cats[0] || '',
+    categoryAr: resolveCategoryArLabel(plain?.category || cats[0] || '', plain?.categoryAr || categoriesAr[0]),
     productType,
+    productTypeAr,
     pricingType,
     manufacturer,
+    manufacturerAr,
+    genericNameAr: String(plain?.genericNameAr || '').trim(),
     dosageForm,
+    dosageFormAr,
+    dosageFormStrengthAr: String(plain?.dosageFormStrengthAr || dosageFormAr || '').trim(),
     isPharmaceutical: computeIsPharmaceutical({ ...plain, productType }),
   };
 };
@@ -318,13 +439,18 @@ const serializeShopProduct = (prod: any): IShopProduct => {
 export interface IShopFilterOption {
   value: string;
   label: string;
-  labelAr?: string;
+  en: string;
+  ar: string;
+  labelEn: string;
+  labelAr: string;
+  labels: { en: string; ar: string };
   count: number;
 }
 
 const buildFilterOptionList = (
   products: IShopProduct[],
-  extractValues: (prod: IShopProduct) => Array<{ value: string; labelAr?: string }>
+  extractValues: (prod: IShopProduct) => Array<{ value: string; labelEn?: string; labelAr?: string }>,
+  lang: 'en' | 'ar' = 'en'
 ): IShopFilterOption[] => {
   const map = new Map<string, IShopFilterOption>();
   for (const prod of products) {
@@ -335,27 +461,42 @@ const buildFilterOptionList = (
       const key = normalizeFilterToken(value);
       if (!key || seenForProduct.has(key)) continue;
       seenForProduct.add(key);
+      const enText = String(item.labelEn || value).trim() || value;
+      const arText = String(item.labelAr || enText).trim() || enText;
       if (!map.has(key)) {
         map.set(key, {
           value,
-          label: value,
-          ...(item.labelAr ? { labelAr: item.labelAr } : {}),
+          label: lang === 'ar' ? arText : enText,
+          en: enText,
+          ar: arText,
+          labelEn: enText,
+          labelAr: arText,
+          labels: { en: enText, ar: arText },
           count: 0,
         });
       }
       const entry = map.get(key)!;
       entry.count += 1;
-      if (!entry.labelAr && item.labelAr) {
-        entry.labelAr = item.labelAr;
+      if (entry.ar === entry.en && arText !== enText) {
+        entry.ar = arText;
+        entry.labelAr = arText;
+        entry.labels.ar = arText;
+        entry.label = lang === 'ar' ? arText : entry.en;
       }
     }
   }
-  return Array.from(map.values()).sort((a, b) => a.label.localeCompare(b.label));
+  return Array.from(map.values()).sort((a, b) => a.en.localeCompare(b.en));
 };
 
 export const extractShopDivisions = (products: IShopProduct[] = []) =>
-  buildFilterOptionList(products, (prod) => [{ value: prod?.division || '' }]).map((item) => ({
+  buildFilterOptionList(products, (prod) =>
+    prod?.division
+      ? [{ value: prod.division, labelEn: prod.division, labelAr: resolveDivisionArLabel(prod.division) }]
+      : []
+  ).map((item) => ({
     division: item.value,
+    labelAr: item.ar,
+    labels: item.labels,
     count: item.count,
   }));
 
@@ -365,40 +506,40 @@ export const extractShopCategories = (products: IShopProduct[] = []) =>
     if (cats.length === 0 && prod?.category) {
       cats.push(String(prod.category).trim());
     }
-    return cats.map((c) => ({ value: c }));
+    const catsAr = Array.isArray(prod?.categoriesAr) ? prod.categoriesAr : [];
+    return cats.map((c, idx) => ({
+      value: c,
+      labelEn: c,
+      labelAr: resolveCategoryArLabel(c, catsAr[idx] || (idx === 0 ? prod?.categoryAr : '')),
+    }));
   }).map((item) => ({
     category: item.value,
+    labelAr: item.ar,
+    labels: item.labels,
     count: item.count,
   }));
 
-export const extractShopFilterOptions = (products: IShopProduct[] = []) => {
-  const categories = buildFilterOptionList(products, (prod) => {
-    const cats = parseStringList(prod?.categories);
-    if (cats.length === 0 && prod?.category) {
-      cats.push(String(prod.category).trim());
-    }
-    return cats.map((c) => ({ value: c }));
-  });
+const toLocalizedFilterView = (
+  base: {
+    categories: IShopFilterOption[];
+    productTypes: IShopFilterOption[];
+    dosageForms: IShopFilterOption[];
+    manufacturers: IShopFilterOption[];
+    divisions: IShopFilterOption[];
+  },
+  targetLang: 'en' | 'ar'
+) => {
+  const localizeList = (list: IShopFilterOption[]) =>
+    list.map((opt) => ({
+      ...opt,
+      label: targetLang === 'ar' ? opt.ar : opt.en,
+    }));
 
-  const productTypes = buildFilterOptionList(products, (prod) => {
-    const pt = resolveCatalogProductType(prod);
-    return pt ? [{ value: pt }] : [];
-  });
-
-  const dosageForms = buildFilterOptionList(products, (prod) => {
-    const df = getProductDosageForm(prod);
-    return df ? [{ value: df }] : [];
-  });
-
-  const manufacturers = buildFilterOptionList(products, (prod) => {
-    const m = getProductManufacturer(prod);
-    const labelAr = String(prod?.brand?.ar || '').trim();
-    return m ? [{ value: m, labelAr: labelAr || undefined }] : [];
-  });
-
-  const divisions = buildFilterOptionList(products, (prod) =>
-    prod?.division ? [{ value: prod.division }] : []
-  );
+  const categories = localizeList(base.categories);
+  const productTypes = localizeList(base.productTypes);
+  const dosageForms = localizeList(base.dosageForms);
+  const manufacturers = localizeList(base.manufacturers);
+  const divisions = localizeList(base.divisions);
 
   return {
     categories,
@@ -406,11 +547,127 @@ export const extractShopFilterOptions = (products: IShopProduct[] = []) => {
     dosageForms,
     manufacturers,
     divisions,
-    categoryTags: categories.map((c) => c.value),
-    productTypeTags: productTypes.map((t) => t.value),
-    dosageFormTags: dosageForms.map((d) => d.value),
-    manufacturerTags: manufacturers.map((m) => m.value),
-    divisionTags: divisions.map((d) => d.value),
+    categoryTags: categories.map((x) => x.label),
+    productTypeTags: productTypes.map((x) => x.label),
+    dosageFormTags: dosageForms.map((x) => x.label),
+    manufacturerTags: manufacturers.map((x) => x.label),
+    divisionTags: divisions.map((x) => x.label),
+  };
+};
+
+export const extractShopFilterOptions = (
+  products: IShopProduct[] = [],
+  lang: 'en' | 'ar' = 'en'
+) => {
+  const categories = buildFilterOptionList(
+    products,
+    (prod) => {
+      const cats = parseStringList(prod?.categories);
+      if (cats.length === 0 && prod?.category) {
+        cats.push(String(prod.category).trim());
+      }
+      const catsAr = Array.isArray(prod?.categoriesAr) ? prod.categoriesAr : [];
+      return cats.map((c, idx) => ({
+        value: c,
+        labelEn: c,
+        labelAr: resolveCategoryArLabel(c, catsAr[idx] || (idx === 0 ? prod?.categoryAr : '')),
+      }));
+    },
+    lang
+  );
+
+  const productTypes = buildFilterOptionList(
+    products,
+    (prod) => {
+      const pt = resolveCatalogProductType(prod);
+      return pt
+        ? [
+            {
+              value: pt,
+              labelEn: pt,
+              labelAr: resolveProductTypeArLabel(pt, prod?.productTypeAr),
+            },
+          ]
+        : [];
+    },
+    lang
+  );
+
+  const dosageForms = buildFilterOptionList(
+    products,
+    (prod) => {
+      const df = getProductDosageForm(prod);
+      return df
+        ? [
+            {
+              value: df,
+              labelEn: df,
+              labelAr: getProductDosageFormAr(prod) || df,
+            },
+          ]
+        : [];
+    },
+    lang
+  );
+
+  const manufacturers = buildFilterOptionList(
+    products,
+    (prod) => {
+      const m = getProductManufacturer(prod);
+      const mAr = getProductManufacturerAr(prod);
+      return m ? [{ value: m, labelEn: m, labelAr: mAr || m }] : [];
+    },
+    lang
+  );
+
+  const divisions = buildFilterOptionList(
+    products,
+    (prod) =>
+      prod?.division
+        ? [
+            {
+              value: prod.division,
+              labelEn: prod.division,
+              labelAr: resolveDivisionArLabel(prod.division),
+            },
+          ]
+        : [],
+    lang
+  );
+
+  const enView = toLocalizedFilterView(
+    { categories, productTypes, dosageForms, manufacturers, divisions },
+    'en'
+  );
+  const arView = toLocalizedFilterView(
+    { categories, productTypes, dosageForms, manufacturers, divisions },
+    'ar'
+  );
+
+  return {
+    lang,
+    categories,
+    productTypes,
+    dosageForms,
+    manufacturers,
+    divisions,
+    categoryTags: lang === 'ar' ? arView.categoryTags : enView.categoryTags,
+    categoryTagsEn: enView.categoryTags,
+    categoryTagsAr: arView.categoryTags,
+    productTypeTags: lang === 'ar' ? arView.productTypeTags : enView.productTypeTags,
+    productTypeTagsEn: enView.productTypeTags,
+    productTypeTagsAr: arView.productTypeTags,
+    dosageFormTags: lang === 'ar' ? arView.dosageFormTags : enView.dosageFormTags,
+    dosageFormTagsEn: enView.dosageFormTags,
+    dosageFormTagsAr: arView.dosageFormTags,
+    manufacturerTags: lang === 'ar' ? arView.manufacturerTags : enView.manufacturerTags,
+    manufacturerTagsEn: enView.manufacturerTags,
+    manufacturerTagsAr: arView.manufacturerTags,
+    divisionTags: lang === 'ar' ? arView.divisionTags : enView.divisionTags,
+    divisionTagsEn: enView.divisionTags,
+    divisionTagsAr: arView.divisionTags,
+    en: enView,
+    ar: arView,
   };
 };
 
@@ -446,32 +703,51 @@ export const filterShopProductsList = (
 
   return products.filter((prod) => {
     if (divisionTokens.length > 0) {
-      const prodDiv = normalizeFilterToken(prod?.division || '');
-      const matchesDiv =
-        Boolean(prodDiv) &&
-        divisionTokens.some(
-          (t) => prodDiv === t || prodDiv.includes(t) || t.includes(prodDiv)
-        );
+      const divCandidates = [prod?.division, resolveDivisionArLabel(prod?.division || '')]
+        .map((v) => normalizeFilterToken(String(v || '')))
+        .filter(Boolean);
+      const matchesDiv = divCandidates.some((prodDiv) =>
+        divisionTokens.some((t) => prodDiv === t || prodDiv.includes(t) || t.includes(prodDiv))
+      );
       if (!matchesDiv) return false;
     }
 
     if (categoryTokens.length > 0) {
       const cats = parseStringList(prod?.categories);
       if (prod?.category) cats.push(prod.category);
-      const matchesCat = cats.some((c) => categoryTokens.includes(normalizeFilterToken(c)));
+      const rawCatsAr = Array.isArray(prod?.categoriesAr) ? prod.categoriesAr : [];
+      const catCandidates = [
+        ...cats,
+        ...rawCatsAr,
+        prod?.categoryAr,
+        ...cats.map((c, idx) =>
+          resolveCategoryArLabel(c, rawCatsAr[idx] || (idx === 0 ? prod?.categoryAr : ''))
+        ),
+      ]
+        .map((c) => normalizeFilterToken(String(c || '')))
+        .filter(Boolean);
+      const matchesCat = catCandidates.some((c) => categoryTokens.includes(c));
       if (!matchesCat) return false;
     }
 
     if (typeTokens.length > 0) {
-      const pt = normalizeFilterToken(resolveCatalogProductType(prod));
-      if (!pt || !typeTokens.includes(pt)) {
+      const ptEn = resolveCatalogProductType(prod);
+      const ptAr = resolveProductTypeArLabel(ptEn, prod?.productTypeAr);
+      const ptCandidates = [ptEn, ptAr]
+        .map((v) => normalizeFilterToken(String(v || '')))
+        .filter(Boolean);
+      if (!ptCandidates.some((v) => typeTokens.includes(v))) {
         return false;
       }
     }
 
     if (dosageTokens.length > 0) {
-      const df = normalizeFilterToken(getProductDosageForm(prod));
-      if (!df || !dosageTokens.includes(df)) {
+      const dfEn = getProductDosageForm(prod);
+      const dfAr = getProductDosageFormAr(prod);
+      const dfCandidates = [dfEn, dfAr]
+        .map((v) => normalizeFilterToken(String(v || '')))
+        .filter(Boolean);
+      if (!dfCandidates.some((v) => dosageTokens.includes(v))) {
         return false;
       }
     }
@@ -479,6 +755,7 @@ export const filterShopProductsList = (
     if (manufacturerTokens.length > 0) {
       const candidates = [
         prod?.manufacturer,
+        prod?.manufacturerAr,
         prod?.brand?.en,
         prod?.brand?.ar,
       ]
@@ -489,7 +766,12 @@ export const filterShopProductsList = (
     }
 
     if (searchRaw) {
-      const searchableNames = [prod?.name?.en, prod?.name?.ar, prod?.genericName]
+      const searchableNames = [
+        prod?.name?.en,
+        prod?.name?.ar,
+        prod?.genericName,
+        prod?.genericNameAr,
+      ]
         .filter(Boolean)
         .join(' ')
         .toLowerCase();
@@ -558,11 +840,25 @@ const normalizeProductForWrite = (raw: Partial<IShopProduct>, index: number): IS
       ? certifications
       : finalBadges.map((b) => b.en).filter(Boolean);
 
+  const categoriesArInput = Array.isArray(raw.categoriesAr)
+    ? raw.categoriesAr.map((v) => String(v || '').trim())
+    : [];
+  const categoriesAr = categories.map((c, idx) =>
+    resolveCategoryArLabel(c, categoriesArInput[idx] || (idx === 0 ? raw.categoryAr : ''))
+  );
+
   const brandEn = String(raw.brand?.en || raw.manufacturer || '').trim();
-  const brandAr = String(raw.brand?.ar || '').trim();
+  const brandAr = String(raw.brand?.ar || raw.manufacturerAr || '').trim();
   const dosageRaw = String(raw.dosageFormStrength || raw.dosageForm || '').trim();
   const dosageClean = isMeaningfulPharmaValue(dosageRaw) ? dosageRaw : '';
+  const dosageArRaw = String(raw.dosageFormStrengthAr || raw.dosageFormAr || '').trim();
+  const dosageArClean = isMeaningfulPharmaValue(dosageArRaw)
+    ? dosageArRaw
+    : dosageClean
+      ? translateDosageFallbackAr(dosageClean)
+      : '';
   const resolvedProductType = resolveCatalogProductType(raw);
+  const resolvedProductTypeAr = resolveProductTypeArLabel(resolvedProductType, raw.productTypeAr);
   const resolvedPricingType = resolvePricingType(raw);
 
   return {
@@ -589,19 +885,26 @@ const normalizeProductForWrite = (raw: Partial<IShopProduct>, index: number): IS
     specifications,
     badges: finalBadges,
     categories,
+    categoriesAr,
     category: categories[0] || singleCategory,
+    categoryAr: categoriesAr[0] || resolveCategoryArLabel(categories[0] || singleCategory, raw.categoryAr),
     countryOfOrigin: String(raw.countryOfOrigin || '').trim(),
     certifications: finalCertifications,
     productType: resolvedProductType,
+    productTypeAr: resolvedProductTypeAr,
     pricingType: resolvedPricingType,
     priceUsd: raw.priceUsd !== undefined && raw.priceUsd !== null ? String(raw.priceUsd).trim() : '',
     manufacturer: String(raw.manufacturer || brandEn).trim(),
+    manufacturerAr: String(raw.manufacturerAr || brandAr || raw.manufacturer || brandEn).trim(),
     verificationRequired: parseBooleanFlag(raw.verificationRequired),
     isPharmaceutical: computeIsPharmaceutical({ ...raw, productType: resolvedProductType }),
     mohRegistrationNo: String(raw.mohRegistrationNo || '').trim(),
     genericName: String(raw.genericName || '').trim(),
+    genericNameAr: String(raw.genericNameAr || '').trim(),
     dosageForm: dosageClean,
+    dosageFormAr: dosageArClean,
     dosageFormStrength: dosageRaw,
+    dosageFormStrengthAr: dosageArRaw || dosageArClean,
     warranty: String(raw.warranty || '').trim(),
     division: String(raw.division || '').trim(),
     buttonText: {
@@ -805,16 +1108,80 @@ const extractShopFilterParams = (req: Request) => {
   };
 };
 
-// GET /api/cms/shop (supports optional ?search=&category=&productType=&dosageForm=&manufacturer=&division=)
+const paginateShopProducts = <T>(products: T[], req: Request) => {
+  const rawPage = req.query?.page ?? req.body?.page;
+  const rawLimit =
+    req.query?.limit ??
+    req.body?.limit ??
+    req.query?.pageSize ??
+    req.body?.pageSize ??
+    req.query?.perPage ??
+    req.body?.perPage;
+
+  const hasPageParam = rawPage !== undefined && rawPage !== null && String(rawPage).trim() !== '';
+  const hasLimitParam = rawLimit !== undefined && rawLimit !== null && String(rawLimit).trim() !== '';
+  const isPaginated = hasPageParam || hasLimitParam;
+
+  const totalItems = products.length;
+
+  if (!isPaginated) {
+    return {
+      items: products,
+      pagination: {
+        page: 1,
+        limit: totalItems,
+        total: totalItems,
+        totalItems,
+        totalPages: totalItems > 0 ? 1 : 0,
+        count: totalItems,
+        hasNextPage: false,
+        hasPrevPage: false,
+        nextPage: null,
+        prevPage: null,
+        isPaginated: false,
+      },
+    };
+  }
+
+  const parsedPage = Number.parseInt(String(rawPage ?? '1'), 10);
+  const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+
+  const parsedLimit = Number.parseInt(String(rawLimit ?? '12'), 10);
+  const limit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 200) : 12;
+
+  const totalPages = totalItems === 0 ? 0 : Math.ceil(totalItems / limit);
+  const startIndex = (page - 1) * limit;
+  const items = products.slice(startIndex, startIndex + limit);
+
+  return {
+    items,
+    pagination: {
+      page,
+      limit,
+      total: totalItems,
+      totalItems,
+      totalPages,
+      count: items.length,
+      hasNextPage: totalPages > 0 && page < totalPages,
+      hasPrevPage: page > 1 && totalPages > 0,
+      nextPage: totalPages > 0 && page < totalPages ? page + 1 : null,
+      prevPage: page > 1 && totalPages > 0 ? page - 1 : null,
+      isPaginated: true,
+    },
+  };
+};
+
+// GET /api/cms/shop (supports optional ?search=&category=&productType=&dosageForm=&manufacturer=&division=&page=&limit=)
 export const getCmsShop = async (req: Request, res: Response): Promise<void> => {
   try {
     const shopDoc = await loadAndMigrateShopDoc();
 
     const docObj = typeof shopDoc.toObject === 'function' ? shopDoc.toObject() : { ...shopDoc };
     const allProducts: IShopProduct[] = (docObj.headerSection?.products || []).map(serializeShopProduct);
+    const lang = parseShopLang(req.query?.lang || req.body?.lang);
     const availableDivisions = extractShopDivisions(allProducts);
     const availableCategories = extractShopCategories(allProducts);
-    const filtersMeta = extractShopFilterOptions(allProducts);
+    const filtersMeta = extractShopFilterOptions(allProducts, lang);
 
     const filterParams = extractShopFilterParams(req);
     const hasFilters = Boolean(
@@ -829,12 +1196,14 @@ export const getCmsShop = async (req: Request, res: Response): Promise<void> => 
     const filteredProducts = hasFilters
       ? filterShopProductsList(allProducts, filterParams)
       : allProducts;
+    const { items: paginatedProducts, pagination } = paginateShopProducts(filteredProducts, req);
 
     res.status(200).json({
       success: true,
       availableDivisions,
       availableCategories,
       filters: filtersMeta,
+      pagination,
       totalProducts: allProducts.length,
       filteredCount: filteredProducts.length,
       data: {
@@ -842,12 +1211,13 @@ export const getCmsShop = async (req: Request, res: Response): Promise<void> => 
         availableDivisions,
         availableCategories,
         filters: filtersMeta,
+        pagination,
         divisionTags: availableDivisions.map((d) => d.division),
         categoryTags: availableCategories.map((c) => c.category),
         headerSection: {
           ...docObj.headerSection,
-          products: filteredProducts,
-          ...(hasFilters ? { allProducts } : {}),
+          products: paginatedProducts,
+          ...(hasFilters || pagination.isPaginated ? { allProducts } : {}),
         },
       },
     });
@@ -868,12 +1238,14 @@ export const filterCmsShop = async (req: Request, res: Response): Promise<void> 
 
     const docObj = typeof shopDoc.toObject === 'function' ? shopDoc.toObject() : { ...shopDoc };
     const allProducts: IShopProduct[] = (docObj.headerSection?.products || []).map(serializeShopProduct);
+    const lang = parseShopLang(req.query?.lang || req.body?.lang);
     const availableDivisions = extractShopDivisions(allProducts);
     const availableCategories = extractShopCategories(allProducts);
-    const filtersMeta = extractShopFilterOptions(allProducts);
+    const filtersMeta = extractShopFilterOptions(allProducts, lang);
 
     const filterParams = extractShopFilterParams(req);
     const filteredProducts = filterShopProductsList(allProducts, filterParams);
+    const { items: paginatedProducts, pagination } = paginateShopProducts(filteredProducts, req);
 
     res.status(200).json({
       success: true,
@@ -883,19 +1255,22 @@ export const filterCmsShop = async (req: Request, res: Response): Promise<void> 
         totalProducts: allProducts.length,
       },
       filters: filtersMeta,
+      pagination,
       data: {
-        products: filteredProducts,
+        products: paginatedProducts,
         filters: filtersMeta,
+        pagination,
         availableDivisions,
         availableCategories,
         divisionTags: availableDivisions.map((d) => d.division),
         categoryTags: availableCategories.map((c) => c.category),
+        count: paginatedProducts.length,
         total: filteredProducts.length,
         totalProducts: allProducts.length,
         headerSection: {
           title: docObj.headerSection?.title || defaultCmsShopData.headerSection.title,
           description: docObj.headerSection?.description || defaultCmsShopData.headerSection.description,
-          products: filteredProducts,
+          products: paginatedProducts,
         },
       },
     });
@@ -909,16 +1284,18 @@ export const filterCmsShop = async (req: Request, res: Response): Promise<void> 
   }
 };
 
-// GET /api/cms/shop/filters (Dynamic filter options from admin catalog products)
-export const getShopFilters = async (_req: Request, res: Response): Promise<void> => {
+// GET /api/cms/shop/filters (Dynamic EN & AR filter options from admin catalog products)
+export const getShopFilters = async (req: Request, res: Response): Promise<void> => {
   try {
     const shopDoc = await loadAndMigrateShopDoc();
     const docObj = typeof shopDoc.toObject === 'function' ? shopDoc.toObject() : { ...shopDoc };
     const allProducts: IShopProduct[] = (docObj.headerSection?.products || []).map(serializeShopProduct);
-    const filtersMeta = extractShopFilterOptions(allProducts);
+    const lang = parseShopLang(req.query?.lang || req.body?.lang);
+    const filtersMeta = extractShopFilterOptions(allProducts, lang);
 
     res.status(200).json({
       success: true,
+      lang,
       data: {
         ...filtersMeta,
         totalProducts: allProducts.length,
