@@ -79,13 +79,18 @@ import {
   updateContactLocations,
 } from './controllers/cmsContactController';
 import { notFoundHandler, errorHandler } from './middleware/errorHandler';
+import { mediaUrlMiddleware } from './middleware/mediaUrlMiddleware';
 
 const app: Application = express();
+
+// Trust reverse proxy headers (e.g. cPanel Apache/Nginx/Cloudflare X-Forwarded-Proto/Host)
+app.set('trust proxy', 1);
 
 // Middlewares
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(mediaUrlMiddleware);
 
 // Initialize persistent local storage directories and serve public uploads cleanly
 ensureStorageDirectories();

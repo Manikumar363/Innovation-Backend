@@ -180,6 +180,158 @@ export const parseLocalMediaReference = (
 };
 
 /**
+ * Returns the configured backend origin from environment variables (trailing slashes stripped),
+ * or empty string when dynamic request-derived origin should be used.
+ */
+export const getConfiguredBackendOrigin = (): string => {
+  const raw =
+    process.env.BACKEND_BASE_URL ||
+    process.env.MEDIA_BASE_URL ||
+    process.env.APP_URL ||
+    process.env.BASE_URL ||
+    '';
+  return raw.trim().replace(/\/+$/, '');
+};
+
+export interface RequestLikeForOrigin {
+  protocol?: string;
+  secure?: boolean;
+  headers?: Record<string, string | string[] | undefined>;
+  get?: (name: string) => string | undefined;
+}
+
+/**
+ * Resolves the public backend origin (e.g. https://api.innpr.iq in production with SSL,
+ * or http://localhost:5000 locally) without hardcoding any domain.
+ */
+export const resolveBackendOrigin = (req?: RequestLikeForOrigin): string => {
+  const configured = getConfiguredBackendOrigin();
+  if (configured) {
+    return configured;
+  }
+
+  if (req) {
+    const forwardedProtoHeader = req.headers?.['x-forwarded-proto'];
+    const rawProto = Array.isArray(forwardedProtoHeader)
+      ? forwardedProtoHeader[0]
+      : forwardedProtoHeader;
+    let proto = rawProto ? rawProto.split(',')[0].trim().toLowerCase() : '';
+
+    if (!proto) {
+      const cfVisitor = req.headers?.['cf-visitor'];
+      const cfStr = Array.isArray(cfVisitor) ? cfVisitor[0] : cfVisitor;
+      if (typeof cfStr === 'string' && /"scheme"\s*:\s*"https"/i.test(cfStr)) {
+        proto = 'https';
+      }
+    }
+
+    if (!proto) {
+      proto = req.secure ? 'https' : req.protocol || 'http';
+    }
+
+    const forwardedHostHeader = req.headers?.['x-forwarded-host'];
+    const rawForwardedHost = Array.isArray(forwardedHostHeader)
+      ? forwardedHostHeader[0]
+      : forwardedHostHeader;
+    const host =
+      (rawForwardedHost ? rawForwardedHost.split(',')[0].trim() : '') ||
+      req.get?.('host') ||
+      '';
+
+    if (host) {
+      return `${proto}://${host}`.replace(/\/+$/, '');
+    }
+  }
+
+  const port = process.env.PORT || '5000';
+  return `http://localhost:${port}`;
+};
+
+/**
+ * Resolves relative local media upload paths (/uploads/..., uploads/..., /api/upload/protected/...)
+ * into complete absolute URLs for API responses. Preserves external URLs (Antryk, Unsplash, etc.)
+ * and non-media paths (e.g. /contact) untouched.
+ */
+export const resolveMediaUrlForResponse = (
+  inputUrlOrPath: string,
+  origin: string
+): string => {
+  const raw = String(inputUrlOrPath || '').trim();
+  if (!raw || !origin) return inputUrlOrPath;
+
+  // Preserve external absolute URLs, protocol-relative URLs, data URIs, and blob URIs
+  if (/^(https?:)?\/\//i.test(raw) || /^data:/i.test(raw) || /^blob:/i.test(raw)) {
+    return inputUrlOrPath;
+  }
+
+  if (
+    raw.startsWith(`${PUBLIC_UPLOAD_PREFIX}/`) ||
+    raw.startsWith('uploads/') ||
+    raw.startsWith(`${PROTECTED_UPLOAD_PREFIX}/`)
+  ) {
+    const parsed = parseLocalMediaReference(raw);
+    if (parsed) {
+      return `${origin}${parsed.publicUrlPath}`;
+    }
+  }
+
+  return inputUrlOrPath;
+};
+
+/**
+ * Normalizes a local upload URL pointing to this backend's origin back into a relative DB-safe
+ * path (/uploads/...). External URLs (Antryk, Unsplash, third-party domains) are never modified.
+ */
+export const normalizeOwnOriginMediaUrlForStorage = (
+  inputUrlOrPath: string,
+  reqOrigin?: string
+): string => {
+  const raw = String(inputUrlOrPath || '').trim();
+  if (!raw) return inputUrlOrPath;
+
+  if (
+    raw.startsWith(`${PUBLIC_UPLOAD_PREFIX}/`) ||
+    raw.startsWith('uploads/') ||
+    raw.startsWith(`${PROTECTED_UPLOAD_PREFIX}/`)
+  ) {
+    const parsed = parseLocalMediaReference(raw);
+    return parsed ? parsed.publicUrlPath : inputUrlOrPath;
+  }
+
+  if (!/^https?:\/\//i.test(raw)) {
+    return inputUrlOrPath;
+  }
+
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(raw);
+  } catch {
+    return inputUrlOrPath;
+  }
+
+  const localRef = parseLocalMediaReference(raw);
+  if (!localRef) {
+    return inputUrlOrPath;
+  }
+
+  const knownHosts = new Set<string>();
+  for (const candidate of [getConfiguredBackendOrigin(), reqOrigin || '']) {
+    if (!candidate) continue;
+    try {
+      knownHosts.add(new URL(candidate).host.toLowerCase());
+    } catch {
+      // Ignore malformed candidate origin
+    }
+  }
+
+  if (knownHosts.has(parsedUrl.host.toLowerCase())) {
+    return localRef.publicUrlPath;
+  }
+
+  return inputUrlOrPath;
+};
+
+/**
  * Normalizes a local upload URL (e.g. http://localhost:5000/uploads/...) into a DB-safe relative
  * path (/uploads/...). External URLs (Antryk, Unsplash, etc.) are returned unchanged.
  */
