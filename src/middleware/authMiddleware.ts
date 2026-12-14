@@ -115,6 +115,24 @@ export const optionalAuth = async (
 };
 
 /**
+ * Admin authorization middleware: requires authenticated user with role === 'admin'
+ */
+export const requireAdmin = (
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): void => {
+  if (!req.user || req.user.role !== 'admin') {
+    res.status(403).json({
+      success: false,
+      message: 'Access denied. Admin privileges required.',
+    });
+    return;
+  }
+  next();
+};
+
+/**
  * Generate standard JWT token for a user
  */
 export const generateToken = (user: IUser): string => {

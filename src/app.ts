@@ -1,7 +1,7 @@
 import express, { Application, Request, Response } from 'express';
 import cors from 'cors';
-import path from 'path';
 import healthRouter from './routes/health';
+import { UPLOAD_DIR, ensureStorageDirectories } from './config/storage';
 import cmsRouter from './routes/cmsRoutes';
 import uploadRouter from './routes/uploadRoutes';
 import quoteRouter from './routes/quoteRoutes';
@@ -87,8 +87,15 @@ app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-// Static folder for uploaded files in development fallback
-app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
+// Initialize persistent local storage directories and serve public uploads cleanly
+ensureStorageDirectories();
+app.use(
+  '/uploads',
+  express.static(UPLOAD_DIR, {
+    dotfiles: 'ignore',
+    maxAge: '7d',
+  })
+);
 
 // Root route
 app.get('/', (_req: Request, res: Response) => {

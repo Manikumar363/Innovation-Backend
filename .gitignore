@@ -1,5 +1,10 @@
 node_modules/
 dist/
+uploads/
+/uploads/
+protected-uploads/
+/protected-uploads/
+public/uploads/
 .env
 *.log
 npm-debug.log*

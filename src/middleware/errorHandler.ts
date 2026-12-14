@@ -8,12 +8,14 @@ export const notFoundHandler = (req: Request, res: Response, _next: NextFunction
 };
 
 export const errorHandler = (
-  err: Error,
+  err: Error & { statusCode?: number },
   _req: Request,
   res: Response,
   _next: NextFunction
 ): void => {
-  const statusCode = res.statusCode && res.statusCode !== 200 ? res.statusCode : 500;
+  const statusCode =
+    err.statusCode ||
+    (res.statusCode && res.statusCode !== 200 ? res.statusCode : 500);
 
   res.status(statusCode).json({
     success: false,

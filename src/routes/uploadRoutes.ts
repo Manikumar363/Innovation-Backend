@@ -1,23 +1,29 @@
 import { Router } from 'express';
-import multer from 'multer';
-import { uploadFile, uploadPublicFile } from '../controllers/uploadController';
+import {
+  uploadFile,
+  uploadPublicFile,
+  deleteUploadedFile,
+  uploadProtectedFile,
+  serveProtectedFile,
+  deleteProtectedFile,
+} from '../controllers/uploadController';
+import {
+  publicFileUpload,
+  protectedDocumentUpload,
+  handleUploadErrors,
+} from '../middleware/uploadMiddleware';
+import { authenticateUser, requireAdmin } from '../middleware/authMiddleware';
 
 const router = Router();
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: {
-    fileSize: 10 * 1024 * 1024, // 10MB limit
-  },
-});
 
-// Single public file upload
-router.post('/public', upload.single('file'), uploadPublicFile);
+// Single public file upload (images or public PDFs organized by module folder)
+router.post('/public', publicFileUpload.single('file'), uploadPublicFile);
 
-// Multi-file upload
-router.post('/file', upload.array('files'), uploadFile);
+// Multi-file public upload
+router.post('/file', publicFileUpload.array('files', 20), uploadFile);
 
 // General upload endpoint handling either single 'file' or multiple 'files'
-router.post('/', upload.any(), (req, res, next) => {
+router.post('/', publicFileUpload.any(), (req, res) => {
   const files = (req.files as Express.Multer.File[]) || (req.file ? [req.file] : []);
   if (files.length === 1) {
     req.file = files[0];
@@ -25,5 +31,21 @@ router.post('/', upload.any(), (req, res, next) => {
   }
   return uploadFile(req, res);
 });
+
+// Delete a locally uploaded public file (supports replacement / cleanup)
+router.delete(['/file', '/'], deleteUploadedFile);
+
+// Confidential / protected document storage (not statically exposed)
+router.post(
+  '/protected',
+  authenticateUser,
+  protectedDocumentUpload.single('file'),
+  uploadProtectedFile
+);
+router.get('/protected/*filePath', authenticateUser, serveProtectedFile);
+router.delete('/protected', authenticateUser, requireAdmin, deleteProtectedFile);
+
+// Multer validation & size limit error handler
+router.use(handleUploadErrors);
 
 export default router;
